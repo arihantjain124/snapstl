@@ -26,6 +26,7 @@ Ask about or check these before building further on the same feature. Remove a l
   letters landing in Check name.
 
 ## Shared records
+- 0.44.2: on the MacBook (after Settings → Updates) a Verify card goes away ~3–4 s after Confirm (was 10 s).
 - 0.44.1 (after shipping): every computer updated (version 5); the first label printed from a MacBook (Shipping
   labels turned on there, Helper + ShopDeck + printer), and Print label on FARM-MANAGER for the same parcel
   refused meanwhile ("being made on …").

@@ -17,7 +17,8 @@ release with the owner's requests and choices), `README.md` (what each page does
 
 ## Current state (2026-11-30)
 
-- Live on FARM-MANAGER: **0.44.1** (shipped 2026-11-30, commit 49e56bc; shared records **version 5**). Every
+- Live on FARM-MANAGER: **0.44.2** (shipped 2026-11-30, commit 9fd0da7; 0.44.1 = commit 49e56bc raised the
+  shared records to **version 5**). Every
   other computer stops syncing until **Settings → Updates** is pressed there. After the deploy: label_claims in
   the shared records, all 11,380 report lines on FARM-MANAGER, sync without errors. (0.44.0, commit d6232f0: the
   Print page was published and all 2,710 orders had the same Orders tab here and there.)
@@ -28,8 +29,8 @@ release with the owner's requests and choices), `README.md` (what each page does
   "The Print page on every computer").
 - Shipped in **0.44.1** — Print label from any computer, with a shared claim per parcel so two computers never
   print the same parcel's label (`labelclaim.py`).
-- Built, waiting for "ship it": **0.44.2** — Verify from another computer answers first (was 10 s), then
-  FARM-MANAGER publishes its page; the checked card is hidden on the asking computer meanwhile.
+- Shipped in **0.44.2** — Verify from another computer answers first (was 10 s), then FARM-MANAGER publishes
+  its page; the checked card is hidden on the asking computer meanwhile.
 - Confirmed on the MacBook (2026-11-30): FARM-MANAGER's Print page shows there, and Verify from there works.
 - Then nothing queued. Step 4 (24 printers) waits for the owner's answers.
 - Waiting on the owner: step 4 (24 printers) questions — see [waiting-questions.md](waiting-questions.md).
