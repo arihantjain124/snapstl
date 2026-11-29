@@ -90,6 +90,9 @@ async def _lifespan(_app):
     from .logistics import start as start_logistics
     logistics_server = start_logistics()
     sync.LOOP.start()   # shared order records (Supabase), if connected in Settings
+    from . import remote
+    remote.BOARD_FN = _fresh_board
+    remote.SERVER.start()  # 0.44.0: the Print page on every computer; Verify sent from other computers
     farm.WORKER.start()  # Push to queue → Bambuddy (connects by itself on a fresh install)
     archive.CLEANER.start()  # once a day: old batch folders / unused models → Recycle Bin
     from .reportwatch import WATCHER
@@ -1474,6 +1477,8 @@ async def shared_records_save(req: Request):
             raise HTTPException(400, f"{e}. Check the password and that you copied the Session pooler address.") from e
         config.set_database_url(url)
         sync.LOOP.start()
+        from . import remote
+        remote.SERVER.start()
         await run_in_threadpool(sync.sync_now)  # send this computer's batched/bundled/printed orders now
         if sync.STATUS.error:  # connected, but the first sync failed: say so instead of "connected"
             raise HTTPException(400, f"Connected and saved, but the first sync failed: {sync.STATUS.error}")
@@ -1781,6 +1786,36 @@ _BOARD: tuple[float, dict] | None = None
 
 
 @app.get("/api/makeit")
+def makeit_page(of: str = ""):
+    """Print: this computer's board, or (0.44.0) the Print page another computer published (view only, `view_of`)
+    — by default when this computer has no batches of its own and another computer prints. `of` = a computer id
+    or "local"; `others` = the computers whose Print page can be shown."""
+    from . import remote
+
+    own = remote.owns_batches()
+    others = remote.boards(wait=not own or of not in ("", "local")) if sync.enabled() else []
+    meta = [{k: b[k] for k in ("computer_id", "computer_name", "at", "version")} for b in others]
+    pick = None
+    if of and of != "local":
+        pick = next((b for b in others if b["computer_id"] == of), None)
+    elif not of and others and not own:
+        pick = others[0]
+    if pick is None:
+        return {**makeit_board(), "others": meta}
+    return {**pick["board"], "view_of": {k: pick[k] for k in ("computer_id", "computer_name", "at", "version")},
+            "others": meta}
+
+
+def _fresh_board() -> dict:
+    """The board worked out now (remote.py publishes it); the page's cache gets it too."""
+    global _BOARD
+    with _BOARD_LOCK:
+        started = time.time()
+        out = _makeit_board()
+        _BOARD = (started, out)
+        return out
+
+
 def makeit_board():
     """Make It tab: plates to print by Bases and Names (with pre-selected printers) and Completed.
     0.28.1: one at a time — requests that arrive while it is being worked out get that same answer, so pages
@@ -2039,6 +2074,19 @@ async def verify_submit(req: Request):
                        else "verify_good")
     sync.LOOP.kick()
     return out
+
+
+@app.post("/api/remote/run")
+async def remote_run(req: Request):
+    """0.44.0: a check pressed on another computer's Print page (view only): {to, path, body} — carried out by
+    the computer that prints (remote.py); its answer, or 409 with its reason."""
+    from . import remote
+
+    b = await req.json()
+    try:
+        return await run_in_threadpool(remote.ask, str(b.get("to") or ""), str(b.get("path") or ""), b.get("body") or {})
+    except remote.RemoteError as e:
+        raise HTTPException(409, str(e)) from e
 
 
 @app.get("/api/verify/letters")

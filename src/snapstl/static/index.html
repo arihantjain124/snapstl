@@ -378,7 +378,7 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
 <section id="t-makeit" hidden>
   <div class="card">
     <div class="toolbar"><h2 style="margin:0">Print</h2><span class="grow hint" id="mkinfo"></span><button class="small" id="slp_all" title="Queue every waiting plate for slicing, each with the profiles of the printer chosen for it">Slice all waiting</button><button class="small" id="mkrefresh">Refresh</button><label class="hint" style="display:flex;gap:4px;align-items:center;margin:0" title="A sound and a notice when a printer finishes or fails"><input type="checkbox" id="pralertson"> Alerts</label><button class="small" id="mkbbrefresh" title="Ask every printer (through Bambuddy) to report its status and filament again — e.g. after changing a spool">Refresh from Bambuddy</button><a class="btn small" id="bbopen" target="_blank" rel="noopener" hidden>Open Bambuddy</a></div>
-    <div id="mknow"></div><div class="msgs" id="mkmsgs"></div><div class="msgs" id="mknote"></div><div class="hint" id="slp_allmsg"></div>
+    <div id="mkview"></div><div id="mknow"></div><div class="msgs" id="mkmsgs"></div><div class="msgs" id="mknote"></div><div class="hint" id="slp_allmsg"></div>
     <div id="mkready"></div>
     <div class="chips" id="mktabs"></div>
     <div class="chips" id="mktabs2" hidden></div>
@@ -1615,6 +1615,21 @@ function mkReady(){if(!BDATA||!$('mkready'))return;const L=BDATA.batches.filter(
   if($('mkbuildall'))$('mkbuildall').onclick=async()=>{$('mkbuildall').disabled=true;for(const b of ready){try{await post(`/api/batches/${b.id}/build`)}catch(e){alert(e.message);break}}loadBatches()};
   document.querySelectorAll('[data-gobatch]').forEach(x=>x.onclick=()=>goBatch(+x.dataset.gobatch))}
 const mkKey=r=>r.batch_id+'|'+r.file;
+// 0.44.0: the Print page of the computer that prints, shown on every other computer (view only). Checks (Verify,
+// Whole plate failed, Reprint / problem, the letters list) are carried out by that computer (remote.py).
+let MKOF='';try{MKOF=localStorage.getItem('mkof')||''}catch{}
+const mkRO=()=>!!(MK&&MK.view_of);
+const mkWhere=()=>esc((MK&&MK.view_of&&MK.view_of.computer_name)||'the computer that prints');
+function mkCall(path,body){return mkRO()?post('/api/remote/run',{to:MK.view_of.computer_id,path,body}):post(path,body)}
+function vLetters(b,p,i){return mkRO()?post('/api/remote/run',{to:MK.view_of.computer_id,path:'/api/verify/letters',body:{batch_id:+b,plate:p,idx:+i}})
+  :api(`/api/verify/letters?batch_id=${b}&plate=${encodeURIComponent(p)}&idx=${i}`)}
+const mkRoRow=(r,withColour)=>`<tr><td class="hint" style="white-space:nowrap">${esc(r.batch)}</td>${withColour?`<td style="white-space:nowrap">${r.kind==='stands'?(r.colors||[]).slice(0,2).map(c=>sw(c)).join('<br>'):sw(r.colors[0]||'')}</td>`:''}<td><div class="fn">${r.extra==='fix'?'<span class="pill err">Fix</span> ':r.extra==='merged'?'<span class="pill info">Merged</span> ':r.extra==='divided'?'<span class="pill info">Part</span> ':''}${esc(r.file.split('/').pop())}</div><div class="hint">${esc(r.names.join(', '))}</div>${mkOther(r)}${r.express_by?'<div>'+expressBadge(r.express_by)+'</div>':''}</td><td>${r.job&&r.job.printer_name?esc(r.job.printer_name):r.suggested_name?`<span class="hint">suggested: ${esc(r.suggested_name)}</span>`:'—'}</td><td colspan="3">${mkStatus(r)}</td><td></td></tr>`;
+function mkView(){const el=$('mkview');if(!el||!MK)return;const v=MK.view_of,o=MK.others||[];
+  if(!v&&!o.length){el.innerHTML='';return}
+  const ago=v?Math.max(0,Math.round(Date.now()/1000-v.at)):0,agoT=ago<90?`${ago} s`:ago<5400?`${Math.round(ago/60)} min`:`${Math.round(ago/3600)} h`;
+  const pick=o.length?[['local','This computer'],...o.map(x=>[x.computer_id,x.computer_name])].map(([k,l])=>`<button class="small ${(v?v.computer_id:'local')===k?'primary':''}" data-mkof="${esc(k)}">${esc(l)}</button>`).join(' '):'';
+  el.innerHTML=`<div class="msgs"><div class="${v?(ago>300?'e':'w'):'ok'}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${v?`<span><b>Print page of ${esc(v.computer_name)}</b> · updated ${agoT} ago${ago>300?` — ${esc(v.computer_name)} may be off or not connected`:''}. View only: printing, split, merge and remove happen on ${esc(v.computer_name)}. <b>Verify</b> and <b>Reprint / problem</b> work here — ${esc(v.computer_name)} carries them out.</span>`:`<span>Showing this computer's own Print page.</span>`}<span class="grow"></span>${pick}</div></div>`;
+  document.querySelectorAll('[data-mkof]').forEach(b=>b.onclick=()=>{MKOF=b.dataset.mkof;try{localStorage.setItem('mkof',MKOF)}catch{}loadMakeIt()})}
 // Letters → Merge (0.25.1): tick letter plates of one colour (fix plates too), not started, up to 3 names in all
 const MERGESEL=new Map(),MAXMERGE=3;
 const canMerge=r=>['names','bases'].includes(r.kind)&&!r.job_active&&(!r.job||['reprint','unmerged'].includes(r.job.state));  // 0.40: split, merged and fix plates too
@@ -1680,7 +1695,7 @@ function mkEst(r,sel){const c=r.choices.find(x=>String(x.id)===sel.printer);cons
   const mins=Math.round(per*n*60),wait=c.free_in||0,end=Date.now()+(wait+mins)*60000;
   return `<div class="hint mkest" title="Rough: ${per} h per ${r.kind==='names'?'letters plate':r.kind==='stands'?'stand':'base'} on ${esc(fam||'these')} printers, from the prints of the last 30 days">≈ ${mkDur(mins)} · ready ~${mkClock(end)}${wait?` <span>(after its current print, ${mkDur(wait)})</span>`:''}</div>`}
 function mkTrays(r,sel){const c=r.choices.find(x=>String(x.id)===sel.printer);return c?(c.trays||[]):[]}
-function mkRow(r,withColour){const k=mkKey(r);const sel=MKSEL[k]||(MKSEL[k]={printer:String(r.suggested??(r.job&&r.job.printer_id?r.job.printer_id:'')),options:{...((r.job&&r.job.options)||{})},speed:(r.job&&r.job.speed)||'',tray:(r.job&&r.job.ams_tray!=null)?String(r.job.ams_tray):'',tray2:(r.job&&r.job.ams_tray2!=null)?String(r.job.ams_tray2):''});
+function mkRow(r,withColour){if(mkRO())return mkRoRow(r,withColour);const k=mkKey(r);const sel=MKSEL[k]||(MKSEL[k]={printer:String(r.suggested??(r.job&&r.job.printer_id?r.job.printer_id:'')),options:{...((r.job&&r.job.options)||{})},speed:(r.job&&r.job.speed)||'',tray:(r.job&&r.job.ams_tray!=null)?String(r.job.ams_tray):'',tray2:(r.job&&r.job.ams_tray2!=null)?String(r.job.ams_tray2):''});
   const ch=r.choices.find(x=>String(x.id)===sel.printer),trays=mkTrays(r,sel),stand=r.kind==='stands';
   if(ch&&!trays.some(t=>String(t.tray)===sel.tray))sel.tray=ch.best_tray!=null?String(ch.best_tray):'';
   const trays2=stand&&ch?(ch.trays2||[]):[];
@@ -1745,7 +1760,7 @@ function mkRender(force){const editing=!force&&['mkbases','mknames','mkstands'].
     for(const [k] of MERGESEL){const r=[...MK.names,...MK.bases].find(x=>mkKey(x)===k);if(!r||!canMerge(r))MERGESEL.delete(k);else MERGESEL.set(k,r)}
     // 0.36: letter colours no Letters printer has loaded — load them on the Flex printer
     const lettersPr=MK.printers.filter(p=>p.role==='letters'),flexPr=MK.printers.filter(p=>p.role==='flex');
-    if(lettersPr.length){const rare={};for(const r of names){const c=(r.colors[0]||'').toLowerCase();if(r.choices.some(x=>x.role==='letters'&&(x.trays||[]).some(t=>t.match===2)))continue;(rare[c]=rare[c]||[]).push(r)}
+    if(lettersPr.length&&!mkRO()){const rare={};for(const r of names){const c=(r.colors[0]||'').toLowerCase();if(r.choices.some(x=>x.role==='letters'&&(x.trays||[]).some(t=>t.match===2)))continue;(rare[c]=rare[c]||[]).push(r)}
       const planned=c=>{for(const p of lettersPr){const i=(p.slot_plan||[]).findIndex(x=>x&&x.toLowerCase()===c);if(i>=0)return `${esc(p.name)} slot ${i+1}`}return ''};
       $('mkrare').innerHTML=Object.keys(rare).length?`<div class="msgs">${Object.entries(rare).map(([c,L])=>{const pl=planned(c);return `<div class="w">${sw(c)} · <b>${L.length} plate${L.length>1?'s':''} waiting</b> — no Letters printer has this colour loaded${pl?`: it belongs in <b>${pl}</b> — load it there`:flexPr.length?`: load it on ${flexPr.map(p=>esc(p.name)).join(' or ')} (Flex)`:''}</div>`}).join('')}</div>`:''}
     else $('mkrare').innerHTML='';
@@ -1764,7 +1779,7 @@ function mkRender(force){const editing=!force&&['mkbases','mknames','mkstands'].
   const dp=MK.duplicates||[];$('mkdupes').innerHTML=dp.length?`<div class="msgs"><div class="e"><b>Same names on two plates</b> (merge pressed twice): ${dp.map(d=>`<b>${esc(d.file.split('/').pop())}</b> is a copy of ${esc(d.of.file.split('/').pop())} — press <b>Remove</b> on it`).join('; ')}. Don't print it.</div></div>`:'';
   $('mkmerge').innerHTML=(MK.merge||[]).map((s,i)=>`<div class="msgs"><div class="w" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>${sw(s.color)} · ${s.plates.length} plates with room — ${s.plates.map(p=>`<b>${esc(p.names.join(', '))}</b> <span class="hint">(${esc(p.batch||'')})</span>`).join(' + ')}</span><span class="grow"></span><button class="small primary" data-merge="${i}" ${MERGING?'disabled':''} title="Put these ${s.names} names on one ${esc(s.color)} plate (same size, no scaling)">Merge onto one plate</button></div></div>`).join('');
   vRender(force);cRender();lRender();
-  $('mkremoved').innerHTML=MK.removed.length?MK.removed.map(r=>`<tr><td class="hint">${esc(r.batch)}</td><td>${plateCell(r)}</td><td class="hint">${r.removed_at?new Date(r.removed_at*1000).toLocaleString():''}</td><td style="white-space:nowrap"><button class="small" data-mkback="${esc(mkKey(r))}">Put back</button> <button class="small" data-mkhand="${esc(mkKey(r))}" title="Printed outside SnapSTL: check it on Verify">Printed by hand</button>${r.kind==='bases'?` <button class="small" data-mkspare="${esc(mkKey(r))}" title="This bases plate was printed anyway: keep the bases in stock (Orders → Spare pieces)">Add to spare pieces</button>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nothing removed</td></tr>';
+  $('mkremoved').innerHTML=MK.removed.length?MK.removed.map(r=>`<tr><td class="hint">${esc(r.batch)}</td><td>${plateCell(r)}</td><td class="hint">${r.removed_at?new Date(r.removed_at*1000).toLocaleString():''}</td><td style="white-space:nowrap">${mkRO()?`<span class="hint">on ${mkWhere()}</span>`:`<button class="small" data-mkback="${esc(mkKey(r))}">Put back</button> <button class="small" data-mkhand="${esc(mkKey(r))}" title="Printed outside SnapSTL: check it on Verify">Printed by hand</button>${r.kind==='bases'?` <button class="small" data-mkspare="${esc(mkKey(r))}" title="This bases plate was printed anyway: keep the bases in stock (Orders → Spare pieces)">Add to spare pieces</button>`:''}`}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nothing removed</td></tr>';
   const all=[...MK.bases,...MK.names,...(MK.stands||[]),...MK.removed],find=k=>all.find(r=>mkKey(r)===k);
   document.querySelectorAll('[data-merge]').forEach(x=>x.onclick=async()=>{const s=MK.merge[+x.dataset.merge];
     if(!confirm(`Merge ${s.plates.length} ${s.color} plates onto one plate?\n\n${s.plates.map(p=>p.names.join(', ')).join('\n')}\n\nThe single plates leave the list; Split back undoes it before printing.`))return;
@@ -1868,7 +1883,7 @@ function vItem(card,i){const k=vKey(i);
 async function vPlateFailed(key){const [bid,...f]=key.split('|'),file=f.join('|'),who=vAuth();if(!who)return;
   if(!confirm(`The whole plate ${file.split('/').pop()} failed?\n\nEverything on it that isn't checked yet goes back to print: the plate returns to its list.`))return;
   $('mknote').innerHTML='<div class="w"><span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Sending the plate back to print…</div>';
-  try{await post('/api/verify/plate-failed',{carrier:{batch_id:+bid,file},...who});$('mknote').innerHTML=`<div class="w">${esc(file.split('/').pop())}: back to its list to print again.</div>`}
+  try{await mkCall('/api/verify/plate-failed',{carrier:{batch_id:+bid,file},...who});$('mknote').innerHTML=`<div class="w">${esc(file.split('/').pop())}: back to its list to print again.</div>`}
   catch(e){$('mknote').innerHTML='';alert(e.message)}loadMakeIt()}
 let VBUSY=false;  // a check is being saved: keep its card (and the saving screen) until it's done
 function vRender(force){if(VBUSY||(!force&&$('mkverify').contains(document.activeElement)))return;vWho();
@@ -1883,7 +1898,7 @@ function vRender(force){if(VBUSY||(!force&&$('mkverify').contains(document.activ
     :`<div class="empty">${q?'Nothing matches the search':'Nothing to check. A name comes here once its letters and its base are both printed.'}</div>`;
   document.querySelectorAll('[data-vres]').forEach(x=>x.onchange=async()=>{const s=VSEL[x.dataset.vres];s.result=x.value;x.blur();vRender(true);
     if(s.result==='letters'&&!s.pcs){const [b,p,i]=[x.dataset.vres.split('|')[0],x.dataset.vres.split('|').slice(1,-1).join('|'),x.dataset.vres.split('|').pop()];
-      try{s.pcs=(await api(`/api/verify/letters?batch_id=${b}&plate=${encodeURIComponent(p)}&idx=${i}`)).pieces}catch(e){alert(e.message);s.result='name';s.pcs=[]}vRender(true)}});
+      try{s.pcs=(await vLetters(b,p,i)).pieces}catch(e){alert(e.message);s.result='name';s.pcs=[]}vRender(true)}});
   document.querySelectorAll('[data-vpcs]').forEach(box=>box.onclick=e=>{const t=e.target.closest('[data-vpiece]');if(!t)return;const s=VSEL[box.dataset.vpcs],n=+t.dataset.vpiece;s.pieces.has(n)?s.pieces.delete(n):s.pieces.add(n);vRender(true)});
   document.querySelectorAll('#mkverify [data-vplate]').forEach(x=>x.onclick=()=>vPlateFailed(x.dataset.vplate));
   const submit=async ci=>{const c=MK.verify[ci],who=vAuth();if(!who)return;
@@ -1895,7 +1910,7 @@ function vRender(force){if(VBUSY||(!force&&$('mkverify').contains(document.activ
     if(VBUSY)return;VBUSY=true;const card=document.querySelector(`[data-vcard="${ci}"]`);
     if(card){card.classList.add('vbusy');card.querySelectorAll('button,select,input').forEach(x=>x.disabled=true);
       card.insertAdjacentHTML('beforeend',`<div class="vsaving"><span class="spin"></span><b>Saving…</b><span>${bad.length?'making the fix plate — this can take a few seconds':'moving to Completed'}</span></div>`)}
-    try{const r=await post('/api/verify',{results,...who});
+    try{const r=await mkCall('/api/verify',{results,...who});
       for(const i of c.items)delete VSEL[vKey(i)];
       $('mknote').innerHTML=r.fixes.length?`<div class="w">${esc(c.name)}: fix plate${r.fixes.length>1?'s':''} made — ${r.fixes.map(f=>esc(f.split('/').pop())).join(', ')} — at the top of Bases / Letters.</div>`:`<div class="ok">${esc(c.name)} checked by ${esc(who.staff)}: ready to pack (Completed).</div>`}
     catch(e){if(/already checked/i.test(e.message)){for(const i of c.items)delete VSEL[vKey(i)];$('mknote').innerHTML=`<div class="w">${esc(e.message)}</div>`}else alert(e.message)}
@@ -1907,7 +1922,7 @@ $('vq').oninput=()=>MK&&vRender(true);
 let LB=null,LBTIMER=null,LBIDS=[];
 const lbOn=()=>!!(S&&S.labels&&S.labels.enabled);
 const LBWORD={queued:'waiting',working:'on ShopDeck',login:'sign in needed',address:'address needed',printing:'printing',done:'printed',failed:'stopped',cancelled:'stopped'};
-function lbCell(r){if(!lbOn())return '<span class="hint">—</span>';if(!LB)return '<span class="hint">…</span>';
+function lbCell(r){if(mkRO())return `<span class="hint">labels: on ${mkWhere()}</span>`;if(!lbOn())return '<span class="hint">—</span>';if(!LB)return '<span class="hint">…</span>';
   const j=LB.jobs[r.order_id],p=LB.parcels[r.order_id]||{};
   const club=p.clubbed?`<div class="hint">clubbed ${esc(p.key)}: ${esc((p.names||[]).join(', '))}${(p.others||[]).length?' + '+p.others.map(x=>esc(x.product)).join(', '):''}</div>`:'';
   if(j&&['queued','working','login','printing'].includes(j.state)){
@@ -1987,7 +2002,7 @@ function cRender(){const L=cRows();
   const cFix=async(r,results,what)=>{const who=vAuth();if(!who)return false;
     if(!confirm(`${r.name}: ${what}?\n\nA fix plate is made and the order goes back to Printing until it is checked good again.`))return false;
     $('mknote').innerHTML='<div class="w"><span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Making the fix plate…</div>';
-    try{const res=await post('/api/verify',{results,...who});CPICK=null;
+    try{const res=await mkCall('/api/verify',{results,...who});CPICK=null;
       $('mknote').innerHTML=`<div class="w">Fix plate made: ${res.fixes.map(f=>esc(f.split('/').pop())).join(', ')}</div>`}catch(e){$('mknote').innerHTML='';alert(e.message)}loadMakeIt();return true};
   document.querySelectorAll('[data-cprob]').forEach(x=>x.onchange=async()=>{const v=x.value;if(!v)return;const r=MK.completed.find(o=>o.order_id===x.dataset.cprob);
     const of=p=>(r.items||[]).filter(i=>i.part===p),b=of('bases'),n=of('names');
@@ -1996,7 +2011,7 @@ function cRender(){const L=cRows();
     const need=v==='base'?[b]:v==='both'?[b,n]:[n];
     if(need.some(l=>!l.length)){alert('No print record for this part on this computer — use the computer it was printed on.');x.value='';return}
     if(v==='letters'){CPICK={order_id:r.order_id,item:n[0],pcs:null,picked:new Set()};cRender();
-      try{CPICK.pcs=(await api(`/api/verify/letters?batch_id=${n[0].batch_id}&plate=${encodeURIComponent(n[0].plate)}&idx=${n[0].idx}`)).pieces}catch(e){alert(e.message);CPICK=null}cRender();return}
+      try{CPICK.pcs=(await vLetters(n[0].batch_id,n[0].plate,n[0].idx)).pieces}catch(e){alert(e.message);CPICK=null}cRender();return}
     x.disabled=true;
     const results=v==='both'?[...b.map(i=>({...i,result:'base'})),...n.map(i=>({...i,result:'name'}))]:(v==='base'?b:n).map(i=>({...i,result:v}));
     if(!await cFix(r,results,CPROB[v])){x.value='';x.disabled=false}});
@@ -2024,7 +2039,7 @@ function lRender(){if(!MK||!$('mklabelled'))return;const days=+$('ldays').value,
   const L=(MK.labelled||[]).filter(r=>(!MKVPROD||r.product===MKVPROD)&&(!since||(r.label_at||r.checked_at||r.made_at||0)>=since)&&(!q||(r.name||'').toLowerCase().includes(q)||(r.order_id||'').toLowerCase().includes(q)))
     .sort((a,b)=>(b.label_at||b.checked_at||0)-(a.label_at||a.checked_at||0));
   $('mklabelled').innerHTML=L.length?L.map(r=>{const undo=(r.label_by||'').startsWith(OUTSIDE)&&r.label_at&&Date.now()/1000-r.label_at<7*86400;
-    return `<tr><td><b>${esc(r.name)}</b> ${sw(r.color)}${r.quantity>1?` <span class="pill">×${r.quantity}</span>`:''}</td><td class="fn" style="font-size:12px">${esc(r.order_id)}</td><td>${esc(r.checked_by||'')}</td><td class="hint">${r.label_at?new Date(r.label_at*1000).toLocaleString():'—'}</td><td>${lHow(r)}</td><td style="white-space:nowrap"><button class="small" data-lreprint="${esc(r.order_id)}" title="Print the same label again (lost, stuck on the wrong parcel, printer jam) — nothing changes on ShopDeck">Reprint label</button>${undo?` <button class="small" data-lundo="${esc(r.order_id)}" title="The label was not printed: back to Completed">Undo</button>`:''}</td></tr>`}).join('')
+    return `<tr><td><b>${esc(r.name)}</b> ${sw(r.color)}${r.quantity>1?` <span class="pill">×${r.quantity}</span>`:''}</td><td class="fn" style="font-size:12px">${esc(r.order_id)}</td><td>${esc(r.checked_by||'')}</td><td class="hint">${r.label_at?new Date(r.label_at*1000).toLocaleString():'—'}</td><td>${lHow(r)}</td><td style="white-space:nowrap">${mkRO()?'':`<button class="small" data-lreprint="${esc(r.order_id)}" title="Print the same label again (lost, stuck on the wrong parcel, printer jam) — nothing changes on ShopDeck">Reprint label</button>`}${undo?` <button class="small" data-lundo="${esc(r.order_id)}" title="The label was not printed: back to Completed">Undo</button>`:''}</td></tr>`}).join('')
     :'<tr><td colspan="6" class="empty">No labels printed in this period</td></tr>';
   document.querySelectorAll('#mklabelled [data-lundo]').forEach(b=>b.onclick=()=>labelUndo(b.dataset.lundo,b));
   document.querySelectorAll('#mklabelled [data-lreprint]').forEach(b=>b.onclick=async()=>{const r=(MK.labelled||[]).find(o=>o.order_id===b.dataset.lreprint);
@@ -2044,9 +2059,9 @@ try{$('mkbycolor').checked=localStorage.getItem('mkbycolor')==='1'}catch{}
 function farmMsgs(st,printers){return st.connected?(st.error?`<div class="e">${esc(st.error)}</div>`:'')
       :st.reachable?`<div class="w">Bambuddy is running at <code>${esc(st.url)}</code> but SnapSTL isn't connected — <a href="#" data-go="settings:connections">Settings → Connections</a>.</div>`
       :`<div class="e">Bambuddy isn't answering at <code>${esc(st.url||'')}</code>. It's installed with SnapSTL and starts at login — re-run the SnapSTL installer if it's missing.</div>`}
-async function loadMakeIt(){let r;try{r=await api('/api/makeit')}catch(e){$('mkmsgs').innerHTML=`<div class="e">${esc(e.message)}</div>`;return}
+async function loadMakeIt(){let r;try{r=await api('/api/makeit'+(MKOF?'?of='+encodeURIComponent(MKOF):''))}catch(e){$('mkmsgs').innerHTML=`<div class="e">${esc(e.message)}</div>`;return}
   // 0.40: Completed = waiting for the label (and doubtful outside marks); Label printed = the rest
-  const comp=r.completed||[];r.labelled=comp.filter(o=>o.tab==='ship_it'&&!o.label_doubt);r.completed=comp.filter(o=>o.tab!=='ship_it'||o.label_doubt);MK=r;
+  const comp=r.completed||[];r.labelled=comp.filter(o=>o.tab==='ship_it'&&!o.label_doubt);r.completed=comp.filter(o=>o.tab!=='ship_it'||o.label_doubt);MK=r;mkView();
   const st=r.status;$('bbopen').href=st.url;$('bbopen').hidden=!st.reachable||!META.local;
   const rows=[...r.bases,...r.names];
   const need=[...new Set(rows.filter(x=>x.slice&&x.slice.state==='needs_presets').map(x=>x.slice.printer))];
@@ -2058,7 +2073,7 @@ async function loadMakeIt(){let r;try{r=await api('/api/makeit')}catch(e){$('mkm
   const busy=r.printers.filter(p=>p.status&&['RUNNING','PREPARE','PAUSE'].includes((p.status.state||'').toUpperCase())).length;
   const clear=r.printers.filter(p=>p.status&&p.status.awaiting_plate_clear).length;
   const nw=r.now||{free:[],clear:[],busy:0,offline:0},hx=s=>s.hex?'#'+String(s.hex).replace('#','').slice(0,6):(COLORS[(s.color||'').toLowerCase()]||'transparent');
-  $('mknow').innerHTML=r.printers.length?`<div class="mknow"><b>Free for the next print:</b> ${nw.free.length?nw.free.map(p=>`<span class="nchip" title="${esc(p.spools.map(s=>s.color).filter(Boolean).join(', ')||'no filament reported')}">${esc(p.name)}${rtag(mkPrinter(p.id).role)} ${p.spools.slice(0,4).map(s=>`<span class="swatch" style="background:${esc(hx(s))}"></span>`).join('')}${(()=>{const x=pickFor(p.id);if(!x)return ' <span class="hint">nothing for it</span>';const c=x.choices.find(y=>y.id===p.id),m=c&&c.est?c.est.min:null;return ` <span class="hint">next: ${x.kind==='bases'?'Bases':x.kind==='stands'?'Stand':'Letters '+esc(x.colors[0]||'')} · ${esc(x.names.slice(0,3).join(', '))}${m?` · ≈ ${mkDur(m)}, done ~${mkClock(Date.now()+m*60000)}`:''}</span>`})()} <button class="small primary" data-pnext="${p.id}" title="Pick the best plate for this printer (its role, the filament loaded) and start it">Print next</button></span>`).join(''):'<span class="hint">none right now</span>'}${nw.clear.length?` <span class="pill warn">Bed to clear: ${nw.clear.map(esc).join(', ')}</span>`:''} <span class="hint">· ${nw.busy} busy${nw.offline?` · ${nw.offline} offline`:''}</span></div>`
+  $('mknow').innerHTML=r.printers.length?`<div class="mknow"><b>Free for the next print:</b> ${nw.free.length?nw.free.map(p=>`<span class="nchip" title="${esc(p.spools.map(s=>s.color).filter(Boolean).join(', ')||'no filament reported')}">${esc(p.name)}${rtag(mkPrinter(p.id).role)} ${p.spools.slice(0,4).map(s=>`<span class="swatch" style="background:${esc(hx(s))}"></span>`).join('')}${(()=>{const x=pickFor(p.id);if(!x)return ' <span class="hint">nothing for it</span>';const c=x.choices.find(y=>y.id===p.id),m=c&&c.est?c.est.min:null;return ` <span class="hint">next: ${x.kind==='bases'?'Bases':x.kind==='stands'?'Stand':'Letters '+esc(x.colors[0]||'')} · ${esc(x.names.slice(0,3).join(', '))}${m?` · ≈ ${mkDur(m)}, done ~${mkClock(Date.now()+m*60000)}`:''}</span>`})()} ${mkRO()?'':`<button class="small primary" data-pnext="${p.id}" title="Pick the best plate for this printer (its role, the filament loaded) and start it">Print next</button>`}</span>`).join(''):'<span class="hint">none right now</span>'}${nw.clear.length?` <span class="pill warn">Bed to clear: ${nw.clear.map(esc).join(', ')}</span>`:''} <span class="hint">· ${nw.busy} busy${nw.offline?` · ${nw.offline} offline`:''}</span></div>`
     +((nw.printing||[]).length?`<div class="mknow"><b>Printing:</b> ${nw.printing.map(p=>`<span class="nchip" style="flex-direction:column;align-items:flex-start;border-radius:8px;padding:3px 8px"><span>${esc(p.name)} · ${Math.round(p.progress||0)}%</span>${p.remaining?`<b style="font-size:12px">ready at ${finishAt(p.remaining)}</b>`:''}</span>`).join('')}</div>`:''):'';
   document.querySelectorAll('[data-pnext]').forEach(x=>x.onclick=()=>printNext(+x.dataset.pnext));
 

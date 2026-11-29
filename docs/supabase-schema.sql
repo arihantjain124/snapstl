@@ -232,6 +232,32 @@ CREATE OR REPLACE TRIGGER usage_counts_no_delete BEFORE DELETE ON snapstl.usage_
     FOR EACH ROW EXECUTE FUNCTION snapstl.refuse_delete();
 CREATE OR REPLACE TRIGGER usage_counts_no_truncate BEFORE TRUNCATE ON snapstl.usage_counts
     FOR EACH STATEMENT EXECUTE FUNCTION snapstl.refuse_delete();
+-- 0.44.0: the Print page of the computer that prints (remote.py) — every other computer shows it, view only
+CREATE TABLE IF NOT EXISTS snapstl.print_boards (
+    computer_id   text PRIMARY KEY,
+    computer_name text,
+    version       text,
+    board         text NOT NULL,
+    published_at  timestamptz NOT NULL DEFAULT clock_timestamp(),
+    wanted_at     timestamptz
+);
+COMMENT ON TABLE snapstl.print_boards IS 'Print page (plates To print / Printing / Printed, Verify, Completed) of each computer that prints, as JSON (remote.py). wanted_at = another computer has it open.';
+-- 0.44.0: Verify / Whole plate failed pressed on another computer: carried out by the computer that prints
+CREATE TABLE IF NOT EXISTS snapstl.print_requests (
+    uid           text PRIMARY KEY,
+    to_computer   text NOT NULL,
+    from_computer text,
+    from_name     text,
+    path          text NOT NULL,
+    body          text,
+    state         text NOT NULL DEFAULT 'new' CHECK (state IN ('new', 'working', 'done', 'refused', 'cancelled')),
+    result        text,
+    error         text,
+    created_at    timestamptz NOT NULL DEFAULT clock_timestamp(),
+    done_at       timestamptz
+);
+CREATE INDEX IF NOT EXISTS print_requests_to ON snapstl.print_requests (to_computer, state);
+COMMENT ON TABLE snapstl.print_requests IS 'A check (Verify, Whole plate failed, letters list) asked on one computer, carried out by the computer that prints (remote.py). Not run if not taken within a minute (cancelled).';
 
 CREATE TABLE IF NOT EXISTS snapstl.spares (
     uid        text PRIMARY KEY,
@@ -457,7 +483,8 @@ DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['order_records', 'batch_records', 'meta', 'report_rows', 'report_uploads',
-                           'order_notes', 'usage_counts', 'staff', 'print_checks', 'spares'] LOOP
+                           'order_notes', 'usage_counts', 'staff', 'print_checks', 'print_boards',
+                           'print_requests', 'spares'] LOOP
     IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = format('snapstl.%I', t)::regclass) THEN
       EXECUTE format('ALTER TABLE snapstl.%I ENABLE ROW LEVEL SECURITY', t);
     END IF;

@@ -277,6 +277,32 @@ CREATE OR REPLACE TRIGGER usage_counts_no_delete BEFORE DELETE ON {SCHEMA}.usage
     FOR EACH ROW EXECUTE FUNCTION {SCHEMA}.refuse_delete();
 CREATE OR REPLACE TRIGGER usage_counts_no_truncate BEFORE TRUNCATE ON {SCHEMA}.usage_counts
     FOR EACH STATEMENT EXECUTE FUNCTION {SCHEMA}.refuse_delete();
+-- 0.44.0: the Print page of the computer that prints (remote.py) — every other computer shows it, view only
+CREATE TABLE IF NOT EXISTS {SCHEMA}.print_boards (
+    computer_id   text PRIMARY KEY,
+    computer_name text,
+    version       text,
+    board         text NOT NULL,
+    published_at  timestamptz NOT NULL DEFAULT clock_timestamp(),
+    wanted_at     timestamptz
+);
+COMMENT ON TABLE {SCHEMA}.print_boards IS 'Print page (plates To print / Printing / Printed, Verify, Completed) of each computer that prints, as JSON (remote.py). wanted_at = another computer has it open.';
+-- 0.44.0: Verify / Whole plate failed pressed on another computer: carried out by the computer that prints
+CREATE TABLE IF NOT EXISTS {SCHEMA}.print_requests (
+    uid           text PRIMARY KEY,
+    to_computer   text NOT NULL,
+    from_computer text,
+    from_name     text,
+    path          text NOT NULL,
+    body          text,
+    state         text NOT NULL DEFAULT 'new' CHECK (state IN ('new', 'working', 'done', 'refused', 'cancelled')),
+    result        text,
+    error         text,
+    created_at    timestamptz NOT NULL DEFAULT clock_timestamp(),
+    done_at       timestamptz
+);
+CREATE INDEX IF NOT EXISTS print_requests_to ON {SCHEMA}.print_requests (to_computer, state);
+COMMENT ON TABLE {SCHEMA}.print_requests IS 'A check (Verify, Whole plate failed, letters list) asked on one computer, carried out by the computer that prints (remote.py). Not run if not taken within a minute (cancelled).';
 {_spares.PG_SQL.format(S=SCHEMA)}{REPORT_SQL}-- Only SnapSTL (the database owner, through the connection string) reads or writes these tables.
 -- Row level security with no policies refuses everyone else, and Supabase's API roles get no access
 -- even if the schema is ever exposed in the Data API settings. The owner bypasses RLS.
@@ -284,7 +310,8 @@ DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['order_records', 'batch_records', 'meta', 'report_rows', 'report_uploads',
-                           'order_notes', 'usage_counts', 'staff', 'print_checks', 'spares'] LOOP
+                           'order_notes', 'usage_counts', 'staff', 'print_checks', 'print_boards',
+                           'print_requests', 'spares'] LOOP
     IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = format('{SCHEMA}.%I', t)::regclass) THEN
       EXECUTE format('ALTER TABLE {SCHEMA}.%I ENABLE ROW LEVEL SECURITY', t);
     END IF;
@@ -783,8 +810,52 @@ def _push(rc) -> int:
                 else:
                     con.execute("UPDATE orders SET in_remote=1 WHERE order_id=?", (o["order_id"],))
                 con.execute("DELETE FROM sync_outbox WHERE order_id=? AND queued_at=?", (o["order_id"], o["queued_at"]))
+                if offer and not refused and back.get("app_state") != p["app_state"]:
+                    # 0.44.0: the record was there already and an offer never changes its view (Ready / Check name
+                    # / Skipped): the newer one wins — theirs is taken here, else this computer's is sent again
+                    if float(back.get("state_at") or 0) > p["state_at"] + 0.001:
+                        s = merge(con, back, force=True)
+                        if s:
+                            stale.append(s)
+                    else:
+                        con.execute("INSERT OR REPLACE INTO sync_outbox(order_id, queued_at) VALUES (?, ?)",
+                                    (o["order_id"], db.now()))
         _release_stale(con, stale)
     return len(queued)
+
+
+VIEW_CHECK = "views_checked"  # sync_state key: the day the views were last compared (0.44.0)
+
+
+def _check_views(rc) -> int:
+    """0.44.0, once a day: every order nobody makes compared with its shared record. Where the app's view (Ready /
+    Check name / Skipped / Not needed — the Orders tab) differs and this computer's is as new or newer, or a person
+    skipped it here, this computer's is sent again (on 2026-11-30, 20 orders showed another tab on other computers:
+    an offer kept the record's older view; skips older than a report's update were never sent). Returns how many."""
+    day = time.strftime("%Y-%m-%d")
+    with db.tx() as con:
+        r = con.execute("SELECT value FROM sync_state WHERE key=?", (VIEW_CHECK,)).fetchone()
+        if r and r[0] == day:
+            return 0
+        local = db.rows(con, "SELECT order_id, state, state_at FROM orders WHERE COALESCE(in_remote,0)=1 AND state IN "
+                             "('ready','needs_review','skipped','not_needed') AND order_id NOT IN (SELECT order_id FROM sync_outbox)")
+    remote = {x["order_id"]: x for x in rc.execute(
+        f"SELECT order_id, app_state, state_at FROM {SCHEMA}.order_records WHERE state = 'released'")}
+    fix = []
+    for L in local:
+        R = remote.get(L["order_id"])
+        if R is None or R.get("app_state") == L["state"]:
+            continue
+        mine, theirs = float(L["state_at"] or 0), float(R.get("state_at") or 0)
+        if L["state"] == "skipped" or mine >= theirs - 0.001:
+            fix.append((max(mine, theirs + 0.002), L["order_id"]))  # newer than the record, so the rules take it
+    with db.tx() as con:
+        with db.quiet(con):
+            for at, oid in fix:
+                con.execute("UPDATE orders SET state_at=? WHERE order_id=?", (at, oid))
+                con.execute("INSERT OR REPLACE INTO sync_outbox(order_id, queued_at) VALUES (?, ?)", (oid, db.now()))
+        con.execute("INSERT OR REPLACE INTO sync_state(key, value) VALUES (?, ?)", (VIEW_CHECK, day))
+    return len(fix)
 
 
 def _push_batches(rc) -> int:
@@ -1032,7 +1103,8 @@ def sync_now() -> dict:
                 STATUS.pulled = _pull(rc)
                 _pull_notes(rc)
                 _pull_checks(rc)
-            with _remote() as rc:  # stale claims released while pulling
+            with _remote() as rc:  # stale claims released while pulling; views that differ (once a day)
+                _check_views(rc)
                 STATUS.pushed += _push(rc)
             STATUS.last_ok = time.time()
             STATUS.error = ""

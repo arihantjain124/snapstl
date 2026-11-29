@@ -1085,7 +1085,7 @@ wheels = [
 
 [[package]]
 name = "snapstl"
-version = "0.43.4"
+version = "0.44.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

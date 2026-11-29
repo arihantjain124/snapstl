@@ -115,6 +115,7 @@ Snapstl/
 │   │                         Restart all, Keep running (starts what stopped, every minute)
 │   ├── computer.py           this computer's id + name (on batches and in the shared records)
 │   ├── sync.py               shared order records in Supabase: claim, push, pull, merge, background loop
+│   ├── remote.py             0.44: the Print page on every computer (published, view only) + checks sent to the printing computer
 │   ├── report.py             the rest of each Magicians_35 report row (typed) → snapstl.report_rows / orders_full
 │   ├── shop.py               the `shop` schema: every product's report rows, tidied in SQL, views for questions
 │   ├── farm.py               print farm: Bambuddy client (stdlib HTTP), printers + their job (farm.json),
@@ -798,6 +799,34 @@ snapstl.server:app --port 8320`.
   while offline and are sent later.
 
 ---
+
+## The Print page on every computer (0.44.0, `remote.py`)
+
+Plates, plate files and printers belong to the computer that prints (its batches, Bambuddy, the batch folders), so
+before 0.44 the Print page's To print / Printing / Printed lists and Verify were empty on every other computer.
+Now (owner, 2026-11-30: view + Verify from any computer; Print page only):
+
+* **Publish.** A computer with built batches of its own (`remote.owns_batches`) publishes its board
+  (`/api/makeit`, `remote.strip`: no printer choices, slicing, print options, IP addresses or serial numbers —
+  ~120 KB instead of ~540 KB) to `snapstl.print_boards`: every 30 s while another computer has the page open
+  (`wanted_at`, set by `remote.boards`), else every 10 minutes, and right after carrying out a request.
+* **Show.** `/api/makeit` on a computer without batches of its own returns the newest other board with
+  `view_of` (`?of=<computer id>|local` switches; `others` lists them). The page (`mkRO()`) shows a banner with
+  its age, plain rows (`mkRoRow`: plate, names, printer, status) and hides Start print, Print next, split, merge,
+  remove / put back, Reprint label and Print label.
+* **Checks from anywhere.** Verify, Whole plate failed, Completed → Reprint / problem and the letters list go
+  through `mkCall` → `POST /api/remote/run` → `remote.ask` → `snapstl.print_requests`; the computer that prints
+  (`remote.SERVER`, every 3 s, its own connection) runs them with the same code as its own buttons
+  (`remote.run` → `verify.submit` / `plate_failed` / `letter_pieces`), publishes its board, then stores the
+  answer. A request not taken within 40 s is cancelled by the asking computer and one older than 60 s is never
+  run, so nothing is saved late without anyone knowing. Only these three paths are accepted (`remote.PATHS`).
+* Printed outside / Undo the mark need no request: they change the order's label fields, which sync anyway.
+* No shared-records version change: older SnapSTLs don't know the new tables and simply show their own page.
+* **Orders tabs that differed (0.44.0, `sync._check_views` + `_push`).** On 2026-11-30, 20 of 2,710 orders had
+  another Orders tab in the shared records than on FARM-MANAGER: an offer never changes a record's view (Ready /
+  Check name), and Skips older than a report's update were never sent. Now an offer that comes back with another
+  view either takes the newer one or sends this computer's again, and once a day every order nobody makes is
+  compared; this computer's view is sent again when it's as new or newer, or a person skipped it here.
 
 ## MakerWorld busy (0.43.1, helper 2.7.2)
 

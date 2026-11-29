@@ -7,6 +7,9 @@ keep the docs true, and commit. Don't rewrite or replace working parts.
 
 ## 1. Read first (in this order)
 
+0. `docs/handover/` (start with its README) — current state, how the owner wants work done, the
+   print floor, open floor checks and questions waiting for answers. Work happens from more than one computer;
+   **update these notes in the same commit as every change** so any computer can continue.
 1. `docs/ARCHITECTURE.md` — runtime, tech stack, **file-by-file map**, data model, API, flows, the
    decision log (§16: things that were tried and **don't work**) and *How to extend safely* (§18).
 2. `docs/scaling-rules-v1.1-handoff.md` — the business's scaling spec.

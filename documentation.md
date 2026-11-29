@@ -873,6 +873,24 @@ English hard — the language help was skipped by the owner).
   asks before a split. Splits put Express names and clubbed orders first; split leftovers are started next.
 - Breaks (30 + 15 min, no fixed time): not planned — the 15 minutes to take a plate off covers short gaps.
 
+### 2026-11-30: 0.44.0 The Print page on every computer; handover notes in the repo
+- Owner: sync every status (Printing, To print, Printed, Verify, Label printed …) so all computers show the same.
+  Found: the Orders page tabs were already shared (2,690 of 2,710 orders matched); 20 differed (12 name stands
+  Check name here / To make in the shared records — an offer kept the record's older view; 8 Skipped here /
+  Delivered or RTO there — skips older than a report's update were never sent). The Print page wasn't shared at
+  all: it lists only the computer's own batches, so other computers showed nothing.
+- Owner's choices: other computers see the Print page and can **Verify** (no PIN — already gone since 0.36.4)
+  and, next (0.44.1), **print labels**; Today's work and Printers stay on the computer that prints.
+- Built: the computer that prints publishes its Print page (slimmed) to the shared records; others show it view
+  only; Verify / Whole plate failed / Reprint / problem pressed elsewhere are carried out by the computer that
+  prints (requests, never run late). The 20 orders: an offer that comes back with another view is settled at
+  once, and the views are compared once a day.
+- Owner: wants to continue from the MacBook. The notes that were only on this computer (way of working, floor and
+  process, setup, open checks, waiting questions incl. the 24-printer questions) are now in `docs/handover/`,
+  scrubbed (no keys, app IDs, order IDs, customer details or IP addresses); AGENTS.md says to read them first and
+  to update them with every change.
+- Next: 0.44.1 — Print label from any computer, with a shared claim per parcel (shared records version 5).
+
 ### 2026-11-29: 0.43.4 Name stands on every computer; Today's work asks for the filament slot
 - Owner: GTA, Barbie and Harry Potter orders didn't show on the other computers. Found: since 0.29 a stand order
   was sent to the shared records only once it was in a batch (a computer before 0.29 would take a ready one for an

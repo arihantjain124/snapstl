@@ -421,6 +421,13 @@ print** (with the colours loaded) and beds to clear, and has **Refresh from Bamb
   Since 0.43.4 each card shows the colour the plate needs, and **Start** always asks which filament slot to print
   from (the printer's loaded slots, same colour first; a name stand asks for the block's and the letters' slot);
   picking another colour asks once more.
+- **The Print page on every computer** (0.44.0): a computer that doesn't print (e.g. a MacBook) shows the Print
+  page of the computer that does — plates To print / Printing / Printed, Verify, Completed, Label printed — up to a
+  minute behind, with a banner saying whose page it is. It's view only: Start print, split, merge and remove stay
+  on the computer that prints. **Verify**, **Whole plate failed** and **Reprint / problem** work from any
+  computer: the computer that prints carries them out within a few seconds (fix plates are made there). If it is
+  off, nothing is saved and the page says so. The buttons at the top of the banner switch to this computer's own
+  page.
 - **GTA, Harry Potter and Barbie on every computer** (0.43.4): ready name-stand orders are shared at once (they used
   to reach the other computers only once batched). Every computer must be updated to 0.43.4: one not updated shows
   "update this computer" until **Settings → Updates** is pressed there.
