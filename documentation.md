@@ -873,6 +873,22 @@ English hard — the language help was skipped by the owner).
   asks before a split. Splits put Express names and clubbed orders first; split leftovers are started next.
 - Breaks (30 + 15 min, no fixed time): not planned — the 15 minutes to take a plate off covers short gaps.
 
+### 2026-11-29: 0.43.2 Short addresses on ShopDeck (helper 2.7.3)
+- Owner: labels for some addresses were never made. ShopDeck greys out **Save** in Edit Logistics while
+  Street/Area/Colony/Locality has under 20 characters ("At least 20 characters required"); the helper pressed the grey
+  Save, waited a minute and stopped with "The AWB didn't change after saving the courier". 5 orders were stuck.
+- Now the helper reads the address boxes before Save. A short Street/Area stops the label at once and Completed shows
+  **Address too short for ShopDeck** with a suggestion — the street plus the town and state (then the pincode) from
+  the same panel, so the parcel still goes to the same place. Staff check it (or edit it, keeping the old words) and
+  press **Use this**; the helper types exactly that, changes the courier and prints the label. Other address errors
+  stop with the reason, to fix on ShopDeck by hand.
+- Owner: "Error From ClickPost while reassigning logistic partner: Courier partner response is unprocessable" — the
+  chosen courier (Bluedart Air) refused the parcel; the helper didn't see the box, waited a minute and stopped, and
+  every new Print label chose Bluedart Air again. Now the helper reads the box and SnapSTL tries the next courier in
+  Settings' order that ShopDeck offers (each once per label). No new AWB after the wait: the order is looked at again
+  first (a late AWB is used). Every courier refused → the label stops for a person (owner's choice). In Pack, Bluedart
+  Air refused → the label is downloaded on the courier the order has, as before.
+
 ### 2026-11-28: 0.43.1 MakerWorld busy (helper 2.7.2)
 - Owner: downloads got stuck on MakerWorld's "Sorry, it seems that the server is experiencing some issues. Please try
   again later." several times. Cause: the helper only knew messages with fail / error / invalid, so it waited the

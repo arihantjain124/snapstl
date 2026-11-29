@@ -315,6 +315,9 @@ LATE_MIGRATIONS = [
     ("staff", "pin_changed", "REAL"),
     ("label_jobs", "regen_at", "REAL"),       # 0.36.2: when Regenerate (Expired AWB) was confirmed
     ("label_jobs", "pack_tries", "INTEGER"),  # 0.36.2: how often the label was fetched again from Pack
+    ("label_jobs", "address", "TEXT"),        # 0.43.2: JSON — the address boxes ShopDeck wouldn't save
+    ("label_jobs", "street_fix", "TEXT"),     # 0.43.2: the Street/Area a person confirmed (the helper types it)
+    ("label_jobs", "refused", "TEXT"),        # 0.43.2: JSON — couriers ClickPost refused for this label (tried once)
 ]
 
 

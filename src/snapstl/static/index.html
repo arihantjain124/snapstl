@@ -1900,7 +1900,7 @@ $('vq').oninput=()=>MK&&vRender(true);
 // ---------- shipping labels (0.33): Print label on Completed (labels.py, helper/shopdeck.js) ----------
 let LB=null,LBTIMER=null,LBIDS=[];
 const lbOn=()=>!!(S&&S.labels&&S.labels.enabled);
-const LBWORD={queued:'waiting',working:'on ShopDeck',login:'sign in needed',printing:'printing',done:'printed',failed:'stopped',cancelled:'stopped'};
+const LBWORD={queued:'waiting',working:'on ShopDeck',login:'sign in needed',address:'address needed',printing:'printing',done:'printed',failed:'stopped',cancelled:'stopped'};
 function lbCell(r){if(!lbOn())return '<span class="hint">—</span>';if(!LB)return '<span class="hint">…</span>';
   const j=LB.jobs[r.order_id],p=LB.parcels[r.order_id]||{};
   const club=p.clubbed?`<div class="hint">clubbed ${esc(p.key)}: ${esc((p.names||[]).join(', '))}${(p.others||[]).length?' + '+p.others.map(x=>esc(x.product)).join(', '):''}</div>`:'';
@@ -1909,6 +1909,11 @@ function lbCell(r){if(!lbOn())return '<span class="hint">—</span>';if(!LB)retu
     return `<span class="pill warn">${esc(j.state==='login'?'Sign in to ShopDeck':j.doing)}${wait}</span>`+(j.state==='login'?` <button class="small primary" data-lbgo="${j.id}">Continue</button>`:'')
       +(['pressing','pdf','print'].includes(j.step)?'':` <button class="small" data-lbstop="${j.id}">Stop</button>`)+club}
   let out='';
+  if(j&&j.state==='address'){const a=j.address||{};  // 0.43.2: ShopDeck won't save — a person confirms a longer Street/Area
+    return `<div class="reason">Address too short for ShopDeck: ${esc(a.label||'Street/Area')} needs ${esc(a.need||20)}+ characters (now "${esc(a.street||'')}", ${esc((a.street||'').length)}).</div>`
+      +`<input class="lbaddr" id="lbaddr${j.id}" value="${esc(a.suggestion||a.street||'')}" style="min-width:18em" maxlength="200"> <span class="hint" id="lbaddrn${j.id}"></span> `
+      +`<button class="small primary" data-lbaddr="${j.id}" data-need="${esc(a.need||20)}" data-old="${esc(a.street||'')}">Use this</button> <button class="small" data-lbstop="${j.id}">Stop</button>`
+      +` <button class="small" data-lbtrace="${j.id}">Details</button><div class="hint" id="lbtr${j.id}" hidden></div>`+club}
   if(j&&j.state==='done')out=`<span class="pill ${j.error?'warn':'ok'}" title="${esc(j.error||'')}">${j.error?'label made, not printed':'label printed'}</span> <span class="hint">AWB ${esc(j.awb||'')} · ${esc(j.courier||'')}</span> ${j.has_pdf?`<button class="small" data-lbre="${j.id}">Reprint</button>`:''}${j.error?`<div class="reason">${esc(j.error)}</div>`:''}`;
   else if(j&&j.state==='failed')out=`<div class="reason">Label stopped: ${esc(j.error||'')}</div>`+(j.can_pack?` <button class="small primary" data-lbpack="${j.id}" title="Label was already pressed on ShopDeck: find the order in Pack, check its AWB is ${esc(j.awb||'')} and download the label there — no courier change">Get label from Pack</button>`:'');
   else if(j&&j.state==='cancelled')out=`<div class="hint">Label stopped by a person</div>`;
@@ -1925,7 +1930,8 @@ async function lbLoad(ids){if(!lbOn()){$('lbmsg').innerHTML='';return}if(ids)LBI
   else if(act.length&&lbOldHelper())msg.push('<div class="w">The SnapSTL Helper on this page can\'t bring ShopDeck to the front (it needs 2.6 — reload this page after the Helper updates). Until then switch to ShopDeck\'s tab yourself while a label is made: Chrome slows down tabs in the background.</div>');
   else if(act.some(j=>['queued','working'].includes(j.state))&&!LB.tab_seen)msg.push('<div class="w">Open ShopDeck\'s <b>Process Orders</b> page in Chrome (signed in, with the SnapSTL Helper) — the label waits for it.</div>');
   $('lbmsg').innerHTML=msg.join('');
-  document.querySelectorAll('[data-lbcell]').forEach(td=>{const r=(MK&&MK.completed||[]).find(o=>o.order_id===td.dataset.lbcell);if(r)td.innerHTML=lbCell(r)});lbWire();
+  document.querySelectorAll('[data-lbcell]').forEach(td=>{if(td.contains(document.activeElement)&&document.activeElement.classList.contains('lbaddr'))return;
+    const r=(MK&&MK.completed||[]).find(o=>o.order_id===td.dataset.lbcell);if(r)td.innerHTML=lbCell(r)});lbWire();
   clearTimeout(LBTIMER);if(act.length&&!$('mk-completed').hidden)LBTIMER=setTimeout(()=>lbLoad(),3000)}
 // 0.33.2: Print label / Continue → the Helper (2.6, helper/snapstl_page.js) brings ShopDeck's tab to the front
 const lbFront=id=>{if(id)window.postMessage({snapstl:'label-start',job_id:id},location.origin)};
@@ -1948,7 +1954,14 @@ function lbWire(){
     if(!confirm('Get this label from ShopDeck\'s Pack section?\n\nNo courier change: the order is found in Pack, its AWB must be the new one, then the label is downloaded, checked and printed.'))return;
     b.disabled=true;try{await post(`/api/labels/${b.dataset.lbpack}/from-pack`,who);lbFront(b.dataset.lbpack)}catch(e){alert(e.message)}lbLoad()});
   document.querySelectorAll('[data-lbstop]').forEach(b=>b.onclick=async()=>{if(!confirm('Stop this label? Nothing is undone on ShopDeck.'))return;try{await post(`/api/labels/${b.dataset.lbstop}/cancel`)}catch(e){alert(e.message)}lbLoad()});
-  document.querySelectorAll('[data-lbre]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post(`/api/labels/${b.dataset.lbre}/reprint`)}catch(e){alert(e.message)}lbLoad()})}
+  document.querySelectorAll('[data-lbre]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post(`/api/labels/${b.dataset.lbre}/reprint`)}catch(e){alert(e.message)}lbLoad()});
+  document.querySelectorAll('[data-lbaddr]').forEach(b=>{const id=b.dataset.lbaddr,inp=$('lbaddr'+id),need=+b.dataset.need,old=b.dataset.old;
+    const count=()=>{const n=inp.value.trim().replace(/\s+/g,' ').length;$('lbaddrn'+id).textContent=`${n} of ${need}`};count();inp.oninput=count;
+    b.onclick=async()=>{const who=vAuth();if(!who)return;const v=inp.value.trim().replace(/\s+/g,' ');
+      if(v.length<need){alert(`At least ${need} characters — this has ${v.length}.`);return}
+      if(old&&!v.toLowerCase().includes(old.toLowerCase())){alert(`Keep "${old}" in it and only add words. To change the address itself, do it on ShopDeck by hand.`);return}
+      if(!confirm(`Change Street/Area on ShopDeck to:\n\n${v}\n\n(was "${old}"). Only words already in the address are added, so the parcel goes to the same place. Then the courier is changed and the label printed.`))return;
+      b.disabled=true;try{await post(`/api/labels/${id}/address`,{street:v,...who});lbFront(id)}catch(e){alert(e.message)}lbLoad()}})}
 const CSEL=new Set();let CPICK=null;  // Completed → Some letters spoiled: {order_id, item, pcs, picked}
 const CPROB={base:'Reprint base',name:'Reprint letters (whole name)',letters:'Some letters spoiled',both:'Reprint both (base and letters)',colour:'Wrong colour (letters)'};
 function cRows(){const days=+$('cdays').value,q=$('csearch').value.trim().toLowerCase(),since=days?Date.now()/1000-days*86400:0;

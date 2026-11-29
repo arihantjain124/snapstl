@@ -57,7 +57,9 @@ def test_a_real_failure_still_counts(client, job):  # noqa: F811
 def test_the_helper_knows_the_busy_message():
     js = open("helper/content.js", encoding="utf-8").read()
     assert "experiencing" in js and "MakerWorld busy" in js and "location.reload()" in js
-    assert '"version": "2.7.2"' in open("helper/manifest.json", encoding="utf-8").read()
+    import json
+    v = json.load(open("helper/manifest.json", encoding="utf-8"))["version"]
+    assert tuple(map(int, v.split("."))) >= (2, 7, 2)
 
 
 def test_reprint_label_from_label_printed(client, tmp_path, monkeypatch):  # noqa: F811

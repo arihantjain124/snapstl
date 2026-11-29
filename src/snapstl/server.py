@@ -1243,6 +1243,14 @@ async def labels_from_pack(job_id: int, req: Request):
     return _label_call(labels.from_pack, job_id, who[:60])
 
 
+@app.post("/api/labels/{job_id}/address")
+async def labels_address(job_id: int, req: Request):
+    """0.43.2 Use this: {street, staff} — the longer Street/Area a person confirmed; the label starts again."""
+    b = await req.json()
+    b = b if isinstance(b, dict) else {}
+    return _label_call(labels.fix_address, job_id, str(b.get("street") or ""), str(b.get("staff") or "")[:60])
+
+
 @app.get("/api/labels/{job_id}/trace")
 def labels_trace(job_id: int):
     """0.33.2: what the label job saw and did, step by step."""

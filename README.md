@@ -447,6 +447,12 @@ print** (with the colours loaded) and beds to clear, and has **Refresh from Bamb
   there for 7 days. A Printed outside mark that ShopDeck still shows unlabelled 6 hours later comes back to
   Completed with a warning. **Reprint label** (0.43.1) prints the label SnapSTL saved once more (lost, stuck on the
   wrong parcel, printer jam) — nothing changes on ShopDeck; a label made outside SnapSTL is reprinted on ShopDeck.
+- **Address too short for ShopDeck** (0.43.2, helper 2.7.3): ShopDeck won't save a courier change while
+  Street/Area has under 20 characters. The label stops at once and Completed suggests a longer Street/Area (the town
+  and state added); check it, press **Use this**, and the helper types it in, changes the courier and prints the label.
+- **A courier refuses** (0.43.2): when ShopDeck says "Error From ClickPost while reassigning logistic partner" (or no
+  new AWB comes), the next courier in Settings' order is tried by itself, each once. All refused → the label stops
+  with the reason for a person.
 - **Merging** (0.40): any plate not started can be merged — split parts and merged plates too — bases with bases,
   letters with letters of the same colour (up to 3). Split back undoes one merge at a time.
 - **Settings → ShopDeck** (0.37): paste the App ID from ShopDeck's partner portal (Apps → SnapSTL), press **Connect

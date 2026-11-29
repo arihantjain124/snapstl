@@ -37,6 +37,23 @@ orders the report shows as PACK. In Pack: on the first courier of Settings (Blue
 there (Print ▾ → label). Else Logistic is opened: the first courier offered → it is changed (Save → Yes,Change), the
 order goes back to Print and the usual Print flow follows (new AWB, wait, Label); not offered → the panel is closed
 unsaved and the label is downloaded on the courier it has.
+
+0.43.2 (owner): ShopDeck greys out Save in Edit Logistics while an address box is wrong — mostly
+Street/Area/Colony/Locality under 20 characters ("At least 20 characters required"). The helper reads the
+panel's address boxes after picking the courier; a box with an error, or Save greyed out, stops the job at once
+(no Save, no 60 s wait) in state **address**. A too-short Street/Area gets a suggestion (what's there plus the
+town/state, then the pincode, from the same panel); a person checks it and presses **Use this**, and the job
+starts again: the helper types exactly that text into Street/Area (SnapSTL compares what the box reads), then the
+usual courier change and label. Any other address error, or one still there after the fix, stops the job for a
+person to fix on ShopDeck.
+
+0.43.2 (owner): a courier can refuse the change — ShopDeck shows "Error From ClickPost while reassigning logistic
+partner: … unprocessable" after Yes,Change, or no new AWB ever comes. The helper reads that box and reports step
+**refused** (or **no_awb** after the wait: the order is looked at again first — a late new AWB is used, an unchanged
+order on its old courier counts as refused). The courier goes into `label_jobs.refused` and the job starts again
+from find with the next courier of Settings' order that ShopDeck offers (each tried once per label). Every courier
+refused → the job stops for a person (owner: no label on a courier he didn't choose). In Pack the 0.36.2 rule
+stays: the first courier refused → the label is downloaded on the courier the order has.
 """
 from __future__ import annotations
 
@@ -285,8 +302,9 @@ def helper_next(settings=None) -> dict:
         lb = st.labels
         return {"job": {"id": j["id"], "key": j["key"], "search": j["search"], "clubbed": bool(j["clubbed"]),
                         "step": j["step"], "old_awb": j["old_awb"], "new_awb": j["new_awb"], "courier": j["courier"],
-                        "couriers": list(lb.couriers), "wait_until": j["wait_until"], "now": time.time(),
-                        "regenerate_timeout_s": lb.regenerate_timeout_s}}  # wait_until: also after Regenerate / before Pack
+                        "couriers": _left(j, lb.couriers), "refused": _refused(j),
+                        "wait_until": j["wait_until"], "now": time.time(),
+                        "regenerate_timeout_s": lb.regenerate_timeout_s, "street_fix": j["street_fix"] or ""}}  # wait_until: also after Regenerate / before Pack
 
 
 def _check_group(job: dict, seen: dict) -> str | None:
@@ -384,6 +402,15 @@ def helper_seen(job_id: int, seen: dict) -> dict:
                 return _saved(con, j, awb, seen.get("partner") or first, wait_s=st.wait_after_regenerate_s)
             _set(con, job_id, step="logistic", old_awb=awb)
             return {"do": "logistic"}
+        if j["step"] == "recheck":  # 0.43.2: no new AWB after Save — did the change go through after all?
+            if where == "print" and awb != j["old_awb"]:
+                if j["courier"] and courier_key(seen.get("partner")) != courier_key(j["courier"]):
+                    return _fail(con, j, f"ShopDeck shows {seen.get('partner')} with a new AWB, expected {j['courier']}")
+                return _saved(con, j, awb, seen.get("partner") or j["courier"] or "")
+            if where == "print" and courier_key(seen.get("partner")) != courier_key(j["courier"]):
+                return _refuse(con, j, f"no new AWB from {j['courier']} (still {seen.get('partner') or '?'}, AWB {awb})")
+            return _fail(con, j, f"After the courier change the order is in {where} on {seen.get('partner') or '?'} "
+                                 f"with AWB {awb} — check it by hand on ShopDeck")
         if j["step"] == "saving":  # the page reloaded during Save: did it go through?
             if where == "print" and awb != j["old_awb"]:
                 return _saved(con, j, awb, seen.get("partner") or j["courier"] or "")
@@ -428,6 +455,8 @@ def helper_step(job_id: int, step: str, data: dict) -> dict:
         allowed = {"regenerating": ("regenerate",), "confirming": ("regenerating",), "regenerated": ("regenerating",),
                    "pack_offered": ("packlogistic",), "pack_saved": ("packsaving",),
                    "saving": ("logistic",), "saved": ("saving",), "pressing": ("label", "packlabel"),
+                   "address": ("saving", "packsaving"), "filled": ("saving", "packsaving"),
+                   "refused": ("saving", "packsaving"), "no_awb": ("saving", "packsaving"),
                    "pressed": ("pressing",)}
         if j["step"] not in allowed.get(step, ()):
             return _fail(con, j, f"{step} at step {j['step']} — out of order")
@@ -442,6 +471,8 @@ def helper_step(job_id: int, step: str, data: dict) -> dict:
         if step == "pack_offered":  # 0.36.2: Logistic opened in Pack — change only to the first courier
             first = (_settings().labels.couriers or [""])[0]
             offered = [str(o) for o in (data.get("offered") or [])]
+            if courier_key(first) in {courier_key(c) for c in _refused(j)}:
+                offered = []  # 0.43.2: the first courier refused the change — keep the courier it has (0.36.2 rule)
             if data.get("more_hidden"):
                 return _fail(con, j, "Show more is still closed in the Edit Logistics panel — couriers may be hidden")
             pick = next((o for o in offered if courier_key(o) == courier_key(first)), None)
@@ -452,6 +483,25 @@ def helper_step(job_id: int, step: str, data: dict) -> dict:
             _set(con, job_id, step="packlabel", new_awb=j["old_awb"])  # the label on the courier it has
             _trace(con, job_id, f"Pack: {first} not offered ({', '.join(offered) or 'none'}) — label on {j['courier'] or '?'}")
             return {"do": "keep"}
+        if step == "refused":  # 0.43.2: ClickPost refused the courier — try the next one
+            msg = " ".join(str(data.get("message") or "").split())[:300]
+            return _refuse(con, j, f"ClickPost refused it: {msg}" if msg else "ShopDeck refused it")
+        if step == "no_awb":  # 0.43.2: no new AWB in time — look at the order again before trying another courier
+            if j["step"] != "saving":
+                return _fail(con, j, "No new AWB after the courier change in Pack — check the order on ShopDeck by hand")
+            _trace(con, job_id, f"No new AWB from {j['courier']} in time — looking at the order again")
+            _set(con, job_id, step="recheck")
+            return {"do": "find"}
+        if step == "address":  # 0.43.2: ShopDeck won't save (an address box is wrong) — nothing was saved
+            return _address(con, j, data)
+        if step == "filled":  # 0.43.2: the confirmed Street/Area typed in — it must read exactly that
+            got = " ".join(str(data.get("street") or "").split())
+            if not j["street_fix"]:
+                return _fail(con, j, "The Street/Area box was changed without a confirmed address")
+            if got != j["street_fix"]:
+                return _fail(con, j, f"The Street/Area box reads \"{got}\", not the confirmed \"{j['street_fix']}\" "
+                                     "— nothing saved; check the order on ShopDeck")
+            return {"do": "go"}
         if step == "pack_saved":
             wait_until = time.time() + _settings().labels.wait_after_regenerate_s
             _set(con, job_id, step="moved", regen_at=time.time(), wait_until=wait_until)
@@ -464,7 +514,9 @@ def helper_step(job_id: int, step: str, data: dict) -> dict:
             return {"do": "find", "wait_until": wait_until, "now": time.time()}
         if step == "saving":
             courier = str(data.get("courier") or "")
-            couriers = _settings().labels.couriers
+            couriers = _left(j, _settings().labels.couriers)
+            if courier_key(courier) in {courier_key(c) for c in _refused(j)}:
+                return _fail(con, j, f"{courier} already refused the change for this label")
             if courier_key(courier) not in {courier_key(c) for c in couriers}:
                 return _fail(con, j, f"{courier or 'No courier'} isn't one of the couriers in Settings")
             # 0.33.1: the page lists every courier it offers (after Show more); the pick must be the first of
@@ -490,6 +542,129 @@ def helper_step(job_id: int, step: str, data: dict) -> dict:
 
 
 PACK_STEPS = ("pack", "packlabel", "packlogistic")
+
+# ---------------- 0.43.2: a courier that refuses the change ----------------
+def _refused(j: dict) -> list[str]:
+    try:
+        return [str(c) for c in json.loads(j.get("refused") or "[]")]
+    except ValueError:
+        return []
+
+
+def _left(j: dict, couriers) -> list[str]:
+    """Settings' couriers in order, without those that refused the change for this label."""
+    gone = {courier_key(c) for c in _refused(j)}
+    return [c for c in couriers if courier_key(c) not in gone]
+
+
+def _refuse(con, j: dict, why: str) -> dict:
+    """The courier j['courier'] wouldn't take the parcel: noted, and the job starts again with the next courier
+    (in Pack: the courier the order has). Every courier refused → stopped for a person."""
+    gone = _refused(j) + [j["courier"] or "?"]
+    _set(con, j["id"], refused=json.dumps(gone))
+    _trace(con, j["id"], f"{j['courier'] or 'The courier'} refused: {why}")
+    db.add_activity(con, "label", f"{j['key']}: {j['courier'] or 'courier'} refused — {why}"[:500])
+    if j["step"] == "packsaving":
+        _set(con, j["id"], step="packlogistic", wait_until=None)
+        return {"do": "find"}
+    left = _left({**j, "refused": json.dumps(gone)}, _settings().labels.couriers)
+    if not left:
+        return _fail(con, j, f"Every courier in Settings refused this parcel ({', '.join(gone)}) — check the order "
+                             "on ShopDeck by hand")
+    _set(con, j["id"], step="find", wait_until=None)
+    _trace(con, j["id"], f"Trying the next courier: {', '.join(left)} (in Settings' order, if ShopDeck offers it)")
+    return {"do": "find"}
+
+
+# ---------------- 0.43.2: an address ShopDeck won't save ----------------
+STREET = re.compile(r"street|area|colony|locality", re.I)
+TOWN = re.compile(r"town|city|state", re.I)
+PIN = re.compile(r"pin\s*code|postal", re.I)
+MIN_CHARS = re.compile(r"at least\s+(\d+)\s+char", re.I)
+
+
+def _fields(data: dict) -> list[dict]:
+    out = []
+    for f in data.get("fields") or []:
+        if isinstance(f, dict):
+            out.append({k: " ".join(str(f.get(k) or "").split())[:300] for k in ("label", "value", "error")})
+    return out
+
+
+def street_suggestion(fields: list[dict], need: int) -> str:
+    """The Street/Area with only words already in the address added (town/state, then pincode) until it is
+    long enough — the parcel goes to the same place."""
+    street = next((f["value"] for f in fields if STREET.search(f["label"])), "")
+    out = street
+    extra = [f["value"] for f in fields if TOWN.search(f["label"]) and not STREET.search(f["label"])]
+    extra += [f["value"] for f in fields if PIN.search(f["label"])]
+    for x in extra:
+        if len(out) >= need:
+            break
+        if x and x.lower() not in out.lower():
+            out = f"{out}, {x}" if out else x
+    return out
+
+
+def _address(con, j: dict, data: dict) -> dict:
+    fields = _fields(data)
+    bad = [f for f in fields if f["error"]]
+    words = "; ".join(f"{f['label'] or 'a box'}: {f['error']} (now \"{f['value']}\")" for f in bad)
+    if not bad:
+        if _refused(j):
+            return _fail(con, j, f"{', '.join(_refused(j))} refused, and Save is greyed out for {j['courier'] or 'the next'}"
+                                 " (it may be the courier the order has already) — check the order on ShopDeck by hand")
+        return _fail(con, j, "Save is greyed out in the Edit Logistics panel and ShopDeck shows no reason — "
+                             "check the address on ShopDeck by hand, then Print label again")
+    if j["street_fix"]:
+        return _fail(con, j, f"ShopDeck still won't save after the address fix — {words}. Fix it on ShopDeck by hand")
+    street = [f for f in bad if STREET.search(f["label"])]
+    m = MIN_CHARS.search(street[0]["error"]) if len(street) == 1 and len(bad) == 1 else None
+    if not m:
+        return _fail(con, j, f"ShopDeck won't save the courier change — {words}. Fix it on ShopDeck by hand, "
+                             "then Print label again")
+    need = int(m.group(1))
+    info = {"fields": fields, "label": street[0]["label"], "street": street[0]["value"], "need": need,
+            "error": street[0]["error"], "suggestion": street_suggestion(fields, need)}
+    why = f"ShopDeck needs {need}+ characters in {info['label'] or 'Street/Area'} (now \"{info['street']}\")"
+    _trace(con, j["id"], f"Waiting for a person: {why} — suggested \"{info['suggestion']}\"")
+    _set(con, j["id"], state="address", error=why, address=json.dumps(info, ensure_ascii=False))
+    db.add_activity(con, "label", f"Label for {j['key']} waits: {why}"[:500])
+    return {"do": "stop", "error": why}
+
+
+def fix_address(job_id: int, street: str, staff: str = "") -> dict:
+    """Use this (0.43.2): a person confirmed the longer Street/Area; the job starts again and the helper types it."""
+    st = _settings()
+    if not st.labels.enabled:
+        raise LabelError("Shipping labels are off (Settings → Logistics → Shipping labels)")
+    text = " ".join((street or "").split())
+    with _LOCK, db.tx() as con:
+        j = _job(con, job_id)
+        if j["state"] != "address":
+            raise LabelError("This label isn't waiting for an address")
+        info = json.loads(j["address"] or "{}")
+        need, old = int(info.get("need") or 20), str(info.get("street") or "")
+        if len(text) < need:
+            raise LabelError(f"At least {need} characters — this has {len(text)}")
+        if len(text) > 200:
+            raise LabelError("That's too long for the Street/Area box")
+        if old and old.lower() not in text.lower():
+            raise LabelError(f"Keep \"{old}\" in it and only add words — to change the address itself, "
+                             "do it on ShopDeck by hand")
+        busy = con.execute(f"SELECT key FROM label_jobs WHERE state IN ({','.join('?' * len(ACTIVE))})",
+                           ACTIVE).fetchall()
+        if any(r[0] == j["key"] for r in busy) or (st.labels.one_at_a_time and busy):
+            raise LabelError("A label is on its way already — wait for it to finish")
+        if con.execute("SELECT 1 FROM label_jobs WHERE key=? AND state='done' AND id>?", (j["key"], job_id)).fetchone():
+            raise LabelError("This parcel's label was printed since")
+        _trace(con, job_id, f"Use this pressed by {staff or 'someone'}: Street/Area \"{old}\" → \"{text}\"")
+        _set(con, job_id, state="queued", step="find", error=None, street_fix=text, wait_until=None)
+        db.add_activity(con, "label", f"{j['key']}: Street/Area made longer for ShopDeck ({staff or 'someone'})")
+        out = _job(con, job_id)
+    _FRONT.pop(job_id, None)
+    WATCHER.kick()
+    return out
 
 
 def _pack_rule(con, j: dict, seen: dict, first: str) -> dict:
@@ -874,7 +1049,7 @@ WATCHER = Watcher()
 def state(order_ids: list[str] | None = None) -> dict:
     """Jobs to show (active ones and the last ones per parcel) and whether the ShopDeck tab is there."""
     with db.tx() as con:
-        rows = db.rows(con, "SELECT * FROM label_jobs WHERE state IN ('queued','working','login','printing') "
+        rows = db.rows(con, "SELECT * FROM label_jobs WHERE state IN ('queued','working','login','printing','address') "
                             "OR updated_at > ? ORDER BY id DESC LIMIT 200", time.time() - 14 * 86400)
         by_order: dict[str, dict] = {}
         for r in rows:
@@ -903,7 +1078,7 @@ STEP_WORDS = {"find": "finding the order on ShopDeck", "regenerate": "regenerati
               "pressing": "pressing Label", "pdf": "waiting for the label PDF", "print": "printing",
               "pack": "getting the label again from Pack", "packlabel": "getting the label from Pack",
               "packlogistic": "looking at the couriers in Pack", "packsaving": "changing the courier in Pack",
-              "moved": "finding the order in Print again",
+              "moved": "finding the order in Print again", "recheck": "checking whether the courier change went through",
               "done": "done"}
 
 
@@ -911,4 +1086,5 @@ def _brief(j: dict) -> dict:
     return {"id": j["id"], "key": j["key"], "state": j["state"], "step": j["step"],
             "doing": STEP_WORDS.get(j["step"], j["step"]), "awb": j["new_awb"], "courier": j["courier"],
             "error": j["error"], "printed_at": j["printed_at"], "prints": j["prints"], "wait_until": j["wait_until"],
-            "has_pdf": bool(j["pdf"]), "can_pack": _can_pack(j)}
+            "has_pdf": bool(j["pdf"]), "can_pack": _can_pack(j),
+            "address": json.loads(j.get("address") or "null") if j["state"] == "address" else None}

@@ -899,7 +899,20 @@ split client-side by `tab` = `ship_it`; **Printed outside** = Label Generated wi
 SnapSTL · <staff>", Undo there for 7 days; `verify.doubt`: such a mark over 6 h old that the ShopDeck API, seen
 after it, still shows `created`/`enqueued` is listed in Completed again with a warning — nothing is changed;
 0.43.1: **Reprint label** = `labels.reprint_order`: the newest done job with a saved PDF whose parcel holds the order,
-printed again — no ShopDeck step) → **Print label** (Settings → Logistics → **Shipping labels**, off by default). SnapSTL decides,
+printed again — no ShopDeck step;
+0.43.2 (helper 2.7.3): **address** = a job waiting for a person because ShopDeck greys out Save in Edit Logistics
+(the helper reads the panel's boxes — label, value, red message — after picking the courier and before Save; a
+message or a grey Save is reported as step `address`, panel closed unsaved). Only Street/Area under N characters
+("At least N characters required") waits, with `street_suggestion` (street + town/state, then pincode, from the same
+panel) in `label_jobs.address`; **Use this** (`fix_address`: ≥ N characters, keeps the old street text, ≤ 200) saves
+`street_fix` and starts the job again from find; the helper types it before picking the courier and reports step
+`filled` — the box must read exactly `street_fix`. Any other error, a grey Save with no message, or an error still
+there after the fix → failed, fix on ShopDeck by hand. `address` isn't active: it holds up no other label.
+A courier that refuses (ShopDeck's "Error From ClickPost while reassigning logistic partner … unprocessable" box
+after Yes,Change → step `refused`; no new AWB in 60 s → `no_awb` → step `recheck`: a late new AWB is used, unchanged on
+the old courier = refused) goes into `label_jobs.refused`; `_left` drops refused couriers from Settings' order
+(`helper_next` and the `saving` check) and the job starts again from find — each courier once per label; all refused
+→ failed for a person (owner). In Pack the first courier refused → the label on the courier the order has (0.36.2)) → **Print label** (Settings → Logistics → **Shipping labels**, off by default). SnapSTL decides,
 the SnapSTL Helper only operates ShopDeck's Process Orders page in the person's own signed-in Chrome.
 
 * **Parcel** (`labels.parcel`): the report lines kept on this computer (`shop_lines`) — a single order, or every

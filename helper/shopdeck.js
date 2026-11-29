@@ -13,6 +13,11 @@
 // in Pack (Single / Clubbed), SnapSTL checks the AWB there, and the label is downloaded from Pack (Print ▾ → label).
 // An order found in Pack not on Bluedart Air: Logistic is opened; Bluedart Air offered → changed (Yes,Change sends it
 // back to Print, then the usual Print flow), else the panel is closed unsaved and the label printed on its courier.
+// 2.7.3 (SnapSTL 0.43.2): before Save, the panel's address boxes are read; a box with an error (Street/Area "At least
+// 20 characters required") or Save greyed out → SnapSTL is told and the panel closed unsaved (no Save, no wait).
+// After a person confirmed a longer Street/Area in SnapSTL, exactly that text is typed in (SnapSTL checks it).
+// ShopDeck's "Error From ClickPost while reassigning logistic partner" after Yes,Change → SnapSTL is told (refused)
+// and picks the next courier; no new AWB in time → SnapSTL is told (no_awb) and looks at the order again.
 (() => {
   if (window.top !== window) return;
 
@@ -97,7 +102,8 @@
   };
 
   const setNative = (input, value) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+    const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, "value").set.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
   };
@@ -253,6 +259,61 @@
     return [d, more];
   }
 
+  // ---------- 2.7.3: the address boxes in Edit Logistics ----------
+  const ERR = /required|at least|invalid|enter a valid|must be|not allowed/i;
+  function addressFields(d) {  // [{label, value, error, input}] — every text box in the panel
+    const ins = [...d.querySelectorAll("input,textarea")]
+      .filter((i) => shown(i) && !/^(radio|checkbox|hidden|button|submit)$/i.test(i.type || ""));
+    const inside = (e) => [...e.querySelectorAll("input,textarea")].filter((i) => ins.includes(i)).length;
+    return ins.map((input) => {
+      let box = input;  // the biggest box around this input holding no other input: its label and error
+      while (box.parentElement && box.parentElement !== d && inside(box.parentElement) === 1) box = box.parentElement;
+      const words = leaves(box).map(txt).filter((t) => t && !/^\*+$/.test(t));
+      const error = words.find((t) => ERR.test(t) && t.length < 120) || "";
+      const label = words.find((t) => t !== error && t !== "+91" && t !== input.value) ||
+        input.getAttribute("aria-label") || input.name || "";
+      const value = input.value || (input.disabled || input.readOnly ? input.placeholder || "" : "");
+      return { label: label.replace(/\*+$/, "").trim(), value, error, input };
+    });
+  }
+
+  async function fillStreet(job, d) {  // the Street/Area a person confirmed in SnapSTL, typed in exactly
+    if (!job.street_fix) return true;
+    const f = addressFields(d).find((x) => /street|area|colony|locality/i.test(x.label));
+    if (!f) throw new Error("Can't find the Street/Area box in the Edit Logistics panel");
+    f.input.focus();
+    setNative(f.input, job.street_fix);
+    f.input.dispatchEvent(new Event("blur", { bubbles: true }));
+    f.input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await sleep(800);
+    const now = addressFields(d).find((x) => x.input === f.input);
+    const r = await bg("sd_step", { job_id: job.id, step: "filled",
+      data: { street: f.input.value, error: (now && now.error) || "" } });
+    return !!(r && r.do === "go");
+  }
+
+  // ShopDeck's red error box after Yes,Change (seen 2026-11-29): "Error From ClickPost while reassigning logistic
+  // partner: Error: Courier partner response is unprocessable Reference Number: NS…"
+  const REFUSED = /ClickPost|reassign\w* logistic partner|unprocessable/i;
+  const refusals = () => leaves(document.body).filter((e) => REFUSED.test(txt(e)));
+  function newRefusal(before) {
+    const e = refusals().find((x) => !before.has(x));
+    if (!e) return "";
+    let box = e;  // the whole message, not one line of it
+    for (let i = 0; i < 3 && box.parentElement && txt(box.parentElement).length < 400; i++) box = box.parentElement;
+    return txt(box).replace(/\s+/g, " ").slice(0, 300);
+  }
+
+  async function addressStop(job, d, save) {  // true: ShopDeck won't save — told SnapSTL, panel closed unsaved
+    await sleep(300);
+    const fields = addressFields(d).map(({ input, ...f }) => f);
+    const off = !!save.disabled || save.getAttribute("aria-disabled") === "true";
+    if (!off && !fields.some((f) => f.error)) return false;
+    await bg("sd_step", { job_id: job.id, step: "address", data: { fields, save_disabled: off } });
+    location.reload();
+    return true;
+  }
+
   async function logistic(job, tab) {
     const [d, more] = await openLogistics();
     const cards = offered(d);
@@ -262,25 +323,36 @@
       if (pick) break;
     }
     if (!pick) {
-      throw new Error(`None of the couriers in Settings is offered (ShopDeck offers: ${cards.map(txt).join(", ") || "none"})`);
+      const gone = (job.refused || []).length ? `; refused for this label: ${job.refused.join(", ")}` : "";
+      throw new Error(`None of the couriers in Settings is offered (ShopDeck offers: ${cards.map(txt).join(", ") || "none"}${gone})`);
     }
     const courier = txt(pick);
     const ok = await bg("sd_step", { job_id: job.id, step: "saving", data: { courier, offered: cards.map(txt), more_hidden: !!more() } });
     if (!ok || ok.do !== "go") return;
+    if (!(await fillStreet(job, d))) return;
     pick.click();
     await sleep(600);
     const save = [...d.querySelectorAll("button")].find((x) => shown(x) && txt(x) === "Save");
     if (!save) throw new Error("Can't find Save in the Edit Logistics panel");
+    if (await addressStop(job, d, save)) return;
+    const before = new Set(refusals());
     save.click();
-    const yes = await until(() => buttons("Yes,Change")[0] || buttons("Yes, Change")[0], 8000);
-    if (yes) yes.click();
-    // the card shows the new AWB once ShopDeck has it
-    const seen = await until(() => {
+    const yes = await until(() => buttons("Yes,Change")[0] || buttons("Yes, Change")[0] || newRefusal(before), 8000);
+    if (yes && typeof yes !== "string") yes.click();
+    // the card shows the new AWB once ShopDeck has it; ClickPost may refuse the courier instead
+    const out = await until(() => {
+      const err = newRefusal(before);
+      if (err) return { err };
       if (drawer()) return null;
       const s = readResults("print", tab);
-      return s.awb && s.awb !== job.old_awb ? s : null;
+      return s.awb && s.awb !== job.old_awb ? { s } : null;
     }, 60000, 1000);
-    if (!seen) throw new Error("The AWB didn't change after saving the courier — check the order on ShopDeck by hand");
+    if (!out || out.err) {
+      await bg("sd_step", { job_id: job.id, step: out ? "refused" : "no_awb", data: { courier, message: out ? out.err : "" } });
+      location.reload();  // SnapSTL looks at the order again / tries the next courier
+      return;
+    }
+    const seen = out.s;
     await bg("sd_step", { job_id: job.id, step: "saved", data: { awb: seen.awb, courier: seen.partner || courier } });
   }
 
@@ -370,19 +442,26 @@
     if (!ans) return;
     if (ans.do === "keep") { location.reload(); return; }  // close the panel unsaved; the label comes next
     if (ans.do !== "change") return;
+    if (!(await fillStreet(job, d))) return;
     const pick = cards.find((e) => courierKey(txt(e)) === courierKey(ans.courier));
     if (!pick) throw new Error(`${ans.courier} disappeared from the Edit Logistics panel`);
     pick.click();
     await sleep(600);
     const save = [...d.querySelectorAll("button")].find((x) => shown(x) && txt(x) === "Save");
     if (!save) throw new Error("Can't find Save in the Edit Logistics panel");
+    if (await addressStop(job, d, save)) return;
+    const before = new Set(refusals());
     save.click();
     const yes = await until(() => buttons("Yes,Change")[0] || buttons("Yes, Change")[0], 8000);
     if (!yes) throw new Error("ShopDeck didn't ask Yes,Change after Save in Pack — check the order by hand");
     yes.click();
-    if (!(await until(() => !drawer() && !shown(yes), 20000))) {
-      throw new Error("The courier change in Pack didn't finish — check the order on ShopDeck by hand");
+    const fin = await until(() => newRefusal(before) || (!drawer() && !shown(yes) ? "ok" : null), 20000);
+    if (fin && fin !== "ok") {
+      await bg("sd_step", { job_id: job.id, step: "refused", data: { courier: ans.courier, message: fin } });
+      location.reload();  // SnapSTL: the label on the courier the order has
+      return;
     }
+    if (!fin) throw new Error("The courier change in Pack didn't finish — check the order on ShopDeck by hand");
     const r = await bg("sd_step", { job_id: job.id, step: "pack_saved" });
     if (r && r.wait_until) await sleep(Math.max(0, (r.wait_until - r.now) * 1000) + 300);
   }
