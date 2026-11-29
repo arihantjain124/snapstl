@@ -126,6 +126,7 @@ Snapstl/
 │   ├── watermark.py, render.py   watermark detection; plate / object pictures
 │   ├── logistics.py          optional Mac/Windows port-8002 listener: the logistics page (READS / WRITES)
 │   ├── logistics_api.py      logistics page: lists, search, order panel, its actions, usage (0.23)
+│   ├── botreq.py             WhatsApp support bot's requests (name / express) applied via logistics_api (0.44)
 │   ├── labels.py             shipping labels: parcel checks, helper steps, label PDF check + print (0.33)
 │   ├── tabs.py               the Orders tab rule (Python + SQL), 0.23
 │   ├── server.py             FastAPI app: every HTTP endpoint (§11), access control (§13), tab/filter SQL
@@ -1247,3 +1248,15 @@ Settings → Connections → Logistics access shows the current host LAN IP addr
 The logistics password field is labelled **Set or change logistics password** in Settings → Connections → Logistics access. Show reveals only the newly typed password. Saved passwords are hashed and cannot be displayed; leaving the field blank keeps the existing password.
 
 Listener lifecycle tests bind a temporary OS-assigned port so an active logistics host on port 8002 is never affected.
+
+### 0.44 WhatsApp bot requests (`botreq.py`)
+The support bot (a separate service on the owner's server) adds rows to `snapstl.bot_requests` — its database
+role may only INSERT and SELECT that table. `sync.sync_now` → `_bot_requests()` after the pushes and pulls:
+`botreq.take` marks requests `taking` longer than 10 min as `error`, then claims new ones one at a time
+(`UPDATE … WHERE id = (SELECT … FOR UPDATE SKIP LOCKED)`) and applies each locally (`botreq.apply`, never raises):
+`name` → `logistics_api.change_name_order` after `ingest.clean_name` gives no review reason and the colour is in
+`farm.COLOR_HEX`; `express` → `logistics_api.express_order(only_earlier=True)`. Each adds a call note
+(author "WhatsApp bot"). Then `_push` and `botreq.finish` writes `applied | refused | error` + `result` — after
+the push, so "applied" means the shared record already has the change. Any exception is logged and the sync
+carries on. `SNAPSTL_BOT_REQUESTS=0` turns it off on a computer. Tests: `tests/test_044.py`.
+

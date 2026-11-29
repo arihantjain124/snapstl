@@ -340,12 +340,11 @@ async def label(order_id: str, req: Request):
     return _done("label_undo" if undo else "label_outside" if body.get("outside") else "label_generated")
 
 
-async def express(order_id: str, req: Request):
-    """Express: the date the customer needs it by (+ note); empty date = not express. Applies to the
-    whole clubbed group; only orders not shipped yet."""
-    b = await _body(req)
-    by = str(b.get("needed_by") or "").strip()
-    note = str(b.get("note") or "").strip()[:300]
+def express_order(order_id: str, by: str, note: str = "", *, only_earlier: bool = False) -> str:
+    """Express for an order and its clubbed group (the logistics page and, 0.44, `botreq`). Returns
+    "set" / "cleared" / "kept" (with `only_earlier`, an order already express by that date or sooner is
+    left as it is; an earlier date keeps the old note in front of the new one)."""
+    by, note = (by or "").strip(), (note or "").strip()[:300]
     if by:
         try:
             datetime.strptime(by, "%Y-%m-%d")
@@ -355,23 +354,34 @@ async def express(order_id: str, req: Request):
         o = _order(con, order_id)
         if tabs.tab_of(o) not in NOT_SHIPPED:
             raise HTTPException(409, "Express only for orders not shipped yet")
+        if only_earlier:
+            if not by:
+                raise HTTPException(400, "Pick the date the customer needs it by")
+            if o.get("express_by") and o["express_by"] <= by:
+                return "kept"
+            if o.get("express_note"):
+                note = f"{o['express_note']} | {note}"[:300]
         for g in _group(con, o):
             if tabs.tab_of(g) in NOT_SHIPPED:
                 if by:
                     db.set_group(con, g["order_id"], "express", express_by=by, express_note=note or None)
                 else:
                     db.set_group(con, g["order_id"], "express")
-    return _done("express_set" if by else "express_clear")
+    return "set" if by else "cleared"
 
 
-async def change_name(order_id: str, req: Request):
-    """Name / colour changed while talking to the customer (New orders or Check name first only, never
-    once it's in a batch): needs "Confirmed with customer" and a reason. A Check-name order goes to New
-    orders (Checked with customer)."""
+async def express(order_id: str, req: Request):
+    """Express: the date the customer needs it by (+ note); empty date = not express. Applies to the
+    whole clubbed group; only orders not shipped yet."""
     b = await _body(req)
-    reason = str(b.get("reason") or "").strip()[:300]
-    if b.get("confirmed") is not True:
-        raise HTTPException(400, "Tick “Confirmed with customer” first")
+    done = express_order(order_id, str(b.get("needed_by") or ""), str(b.get("note") or ""))
+    return _done("express_set" if done == "set" else "express_clear")
+
+
+def change_name_order(order_id: str, name: str, color, reason: str) -> None:
+    """Name / colour changed after confirming with the customer (the logistics page and, 0.44, `botreq`):
+    New orders or Check name first only, never once it's in a batch. A Check-name order goes to New orders."""
+    reason = (reason or "").strip()[:300]
     if not reason:
         raise HTTPException(400, "Write why the name is changed")
     with db.tx() as con:
@@ -379,11 +389,23 @@ async def change_name(order_id: str, req: Request):
         if o["state"] not in ("ready", "needs_review") or tabs.tab_of(o) not in ("to_make", "check_name"):
             raise HTTPException(409, "The name can only be changed before the order is in a batch (use Remake request)")
     try:
-        set_name(order_id, str(b.get("name") or ""), b.get("color"))
+        set_name(order_id, str(name or ""), color)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     with db.tx() as con:
         db.set_group(con, order_id, "name_note", name_change_reason=reason, name_confirmed_at=db.now())
+
+
+async def change_name(order_id: str, req: Request):
+    """Name / colour changed while talking to the customer (New orders or Check name first only, never
+    once it's in a batch): needs "Confirmed with customer" and a reason. A Check-name order goes to New
+    orders (Checked with customer)."""
+    b = await _body(req)
+    if b.get("confirmed") is not True:
+        raise HTTPException(400, "Tick “Confirmed with customer” first")
+    if not str(b.get("reason") or "").strip():
+        raise HTTPException(400, "Write why the name is changed")
+    change_name_order(order_id, str(b.get("name") or ""), b.get("color"), str(b.get("reason") or ""))
     return _done("name_changed")
 
 

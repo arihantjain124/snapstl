@@ -781,6 +781,11 @@ Customer help page). Everything below (search, status, tracking, notes, WhatsApp
 remake), plus **Late – message first**: orders waiting a week or more, each with **WhatsApp: sorry** (a note
 is saved).
 
+**WhatsApp bot** (0.44): name / colour changes the customer confirmed on WhatsApp, and Express for a customer who
+needs the order by a date, arrive by themselves within a minute. They show on the order with author **WhatsApp bot**
+(name-change reason or Express note, and a call note). The bot can't change an order once it is in a batch or shipped;
+those come to the team as usual.
+
 - **Search** (top): order ID, phone (any way it's written), customer name or the name to print (as
   the customer typed it or as corrected) — a phone search shows all of that customer's orders. "Last report uploaded" says how fresh the statuses are.
 - **Labels:** *Ready to pack – make label* (printed orders; "label expired" and Express first, **Copy

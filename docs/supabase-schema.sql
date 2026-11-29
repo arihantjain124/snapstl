@@ -251,6 +251,31 @@ CREATE TABLE IF NOT EXISTS snapstl.spares (
 COMMENT ON TABLE snapstl.spares IS 'Spare name pieces in stock (0.28): part both | names | bases; used_by = the order sent with it; removed_at = taken out of stock. Never deleted; newest `changed` wins.';
 CREATE OR REPLACE TRIGGER spares_no_delete BEFORE DELETE ON snapstl.spares
     FOR EACH ROW EXECUTE FUNCTION snapstl.refuse_delete();
+
+CREATE TABLE IF NOT EXISTS snapstl.bot_requests (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    order_id   text NOT NULL,
+    kind       text NOT NULL CHECK (kind IN ('name', 'express')),
+    name       text,
+    color      text,
+    needed_by  text,
+    note       text NOT NULL,
+    chat_id    text,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    status     text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'taking', 'applied', 'refused', 'error')),
+    taken_by   text,
+    taken_at   timestamptz,
+    done_at    timestamptz,
+    result     text
+);
+CREATE INDEX IF NOT EXISTS bot_requests_open ON snapstl.bot_requests (id) WHERE status IN ('new', 'taking');
+CREATE INDEX IF NOT EXISTS bot_requests_order ON snapstl.bot_requests (order_id, id);
+COMMENT ON TABLE snapstl.bot_requests IS 'Requests from the WhatsApp support bot (0.44): name / colour change or express. The bot only adds rows; SnapSTL applies them through the logistics page''s checks and writes status (applied | refused | error) + result. Never deleted.';
+COMMENT ON COLUMN snapstl.bot_requests.note IS 'Why, from the bot (e.g. WhatsApp chat #212, confirmed by the customer): saved as the name-change reason / express note and as a call note.';
+CREATE OR REPLACE TRIGGER bot_requests_no_delete BEFORE DELETE ON snapstl.bot_requests
+    FOR EACH ROW EXECUTE FUNCTION snapstl.refuse_delete();
+CREATE OR REPLACE TRIGGER bot_requests_no_truncate BEFORE TRUNCATE ON snapstl.bot_requests
+    FOR EACH STATEMENT EXECUTE FUNCTION snapstl.refuse_delete();
 -- The rest of the webstore report for every Magicians_35 order (report.py), for reading and querying.
 CREATE TABLE IF NOT EXISTS snapstl.report_rows (
     order_id                  text PRIMARY KEY,
@@ -457,7 +482,7 @@ DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['order_records', 'batch_records', 'meta', 'report_rows', 'report_uploads',
-                           'order_notes', 'usage_counts', 'staff', 'print_checks', 'spares'] LOOP
+                           'order_notes', 'usage_counts', 'staff', 'print_checks', 'bot_requests', 'spares'] LOOP
     IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = format('snapstl.%I', t)::regclass) THEN
       EXECUTE format('ALTER TABLE snapstl.%I ENABLE ROW LEVEL SECURITY', t);
     END IF;

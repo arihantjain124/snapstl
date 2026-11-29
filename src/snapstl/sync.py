@@ -35,6 +35,7 @@ Settings → Shared order records and kept only on this computer (config.py).
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 import time
@@ -43,6 +44,7 @@ from contextlib import contextmanager
 from . import computer, config, db, products
 
 SCHEMA = "snapstl"
+log = logging.getLogger(__name__)
 SYNC_EVERY = 60
 # Every computer needs the shared records: without a working connection nothing can be changed (Orders,
 # Batches, Print …) until it's back — only Settings, Sync and the helper's running downloads work.
@@ -62,6 +64,7 @@ from .ingest import PRINT_STATUSES as _PS  # noqa: E402
 PRINT_SQL = ", ".join(f"'{x}'" for x in sorted(_PS))
 from . import report as _report  # noqa: E402
 from . import spares as _spares  # noqa: E402
+from . import botreq as _botreq  # noqa: E402
 from . import tabs as _tabs  # noqa: E402
 
 REPORT_SQL = _report.setup_sql(SCHEMA).strip() + "\n"
@@ -277,14 +280,14 @@ CREATE OR REPLACE TRIGGER usage_counts_no_delete BEFORE DELETE ON {SCHEMA}.usage
     FOR EACH ROW EXECUTE FUNCTION {SCHEMA}.refuse_delete();
 CREATE OR REPLACE TRIGGER usage_counts_no_truncate BEFORE TRUNCATE ON {SCHEMA}.usage_counts
     FOR EACH STATEMENT EXECUTE FUNCTION {SCHEMA}.refuse_delete();
-{_spares.PG_SQL.format(S=SCHEMA)}{REPORT_SQL}-- Only SnapSTL (the database owner, through the connection string) reads or writes these tables.
+{_spares.PG_SQL.format(S=SCHEMA)}{_botreq.PG_SQL.format(S=SCHEMA)}{REPORT_SQL}-- Only SnapSTL (the database owner, through the connection string) reads or writes these tables.
 -- Row level security with no policies refuses everyone else, and Supabase's API roles get no access
 -- even if the schema is ever exposed in the Data API settings. The owner bypasses RLS.
 DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['order_records', 'batch_records', 'meta', 'report_rows', 'report_uploads',
-                           'order_notes', 'usage_counts', 'staff', 'print_checks', 'spares'] LOOP
+                           'order_notes', 'usage_counts', 'staff', 'print_checks', 'bot_requests', 'spares'] LOOP
     IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = format('{SCHEMA}.%I', t)::regclass) THEN
       EXECUTE format('ALTER TABLE {SCHEMA}.%I ENABLE ROW LEVEL SECURITY', t);
     END IF;
@@ -1033,6 +1036,7 @@ def sync_now() -> dict:
                 _pull_checks(rc)
             with _remote() as rc:  # stale claims released while pulling
                 STATUS.pushed += _push(rc)
+            _bot_requests()
             STATUS.last_ok = time.time()
             STATUS.error = ""
         except SyncError as e:
@@ -1042,6 +1046,22 @@ def sync_now() -> dict:
         finally:
             STATUS.running = False
     return STATUS.snapshot()
+
+
+def _bot_requests() -> None:
+    """Requests from the WhatsApp support bot (botreq, 0.44): take and apply them, push the change, then
+    write the results. Never stops the sync: a failure here only shows in the log and the request stays
+    `taking` until it goes stale (`botreq.STALE_MIN` → error)."""
+    try:
+        with _remote() as rc:
+            done = _botreq.take(rc)
+        if not done:
+            return
+        with _remote() as rc:
+            _push(rc)
+            _botreq.finish(rc, done)
+    except Exception as e:  # noqa: BLE001
+        log.warning("bot requests: %s", _short(e))
 
 
 def pending() -> int:

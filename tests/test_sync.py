@@ -250,7 +250,7 @@ def test_only_snapstl_reaches_the_records(two):
                                  "'snapstl'::regnamespace AND relkind = 'r'").fetchall())
             assert rls == {"order_records": True, "batch_records": True, "meta": True, "report_rows": True,
                            "report_uploads": True, "order_notes": True, "usage_counts": True, "staff": True,
-                           "print_checks": True, "spares": True}
+                           "print_checks": True, "spares": True, "bot_requests": True}
             c.execute("SET ROLE anon")
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 c.execute("SELECT * FROM snapstl.order_records")

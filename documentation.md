@@ -912,3 +912,22 @@ English hard — the language help was skipped by the owner).
 - Owner: a **Reprint label** button on Print → Label printed, to be safe with a wrongly stuck or missed label: it
   prints the label SnapSTL saved again (nothing changes on ShopDeck); a label made outside SnapSTL has no saved file —
   the button says to print it again on ShopDeck.
+
+### 2026-11-29: 0.44.0 Requests from the WhatsApp support bot
+- Owner: the support bot (WhatsApp) should (1) send every organiser customer the name and colour to print with
+  Confirm / Edit, and an edit should change production with a short note as proof; (2) for a customer who needs
+  the order by a date or complains about a delay, record the date and mark the order express.
+- The bot must not write the shared order records (only SnapSTL does). New table `snapstl.bot_requests`: the bot
+  only adds rows (order ID, `name` with name + colour, or `express` with the needed-by date, and a note such as the
+  chat number). Every computer's sync claims new rows one at a time (only one computer gets each) and applies them
+  through the logistics page's own actions: a name change only before a batch, express only before shipping and
+  for the whole clubbed order. The note becomes the name-change reason / express note and a call note on the order.
+  The result (applied / refused + reason) goes back on the row after the change was pushed, so the bot can check
+  the shared record before telling the customer.
+- Safeguards (owner agreed): the bot's names are stricter than a person's (one word, ≤ 15 letters, Latin letters,
+  capital first, a known colour) — anything else is refused for a person; an order already express by that date or
+  sooner is kept, an earlier date keeps the old note; a request taken but not finished in 10 minutes becomes
+  `error` and is never retried by itself; a failing request never stops the sync.
+- Express from the bot: free and automatic only when the order is past its promised date; otherwise the team
+  approves first (the bot sends the request only after that). Roll out on one computer first.
+
