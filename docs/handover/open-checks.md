@@ -29,7 +29,5 @@ Ask about or check these before building further on the same feature. Remove a l
 - 0.44.1 (after shipping): every computer updated (version 5); the first label printed from a MacBook (Shipping
   labels turned on there, Helper + ShopDeck + printer), and Print label on FARM-MANAGER for the same parcel
   refused meanwhile ("being made on …").
-- 0.44.0: one Verify Confirm pressed on the MacBook moves the card to Completed on both computers within a few
-  seconds. (Confirmed 2026-11-30: the MacBook, updated to 0.44.1, shows FARM-MANAGER's Print page.)
 - 0.43.4: every other computer pressed Settings → Updates (version 4), and a GTA / Harry Potter / Barbie order
   shows there.
