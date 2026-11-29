@@ -1000,3 +1000,14 @@ English hard — the language help was skipped by the owner).
 - The download queue shows MakerWorld busy from main and keeps this branch's "Pause helper / Resume helper" wording.
 - Tests: the built-in organizer batch test no longer waits at "models ready" (batches build by themselves since
   0.36.1); the Models print test checks it adds no batches or orders instead of expecting an empty database.
+
+### 2026-11-29: 0.43.2 New name stand orders reach every computer
+- Owner: new GTA / Harry Potter / Barbie orders didn't show on the other computers' Orders page after a refresh;
+  only the name organizer's did. Supabase had them in `shop.orders` (the report, every SKU) but not in
+  `snapstl.order_records`, which the computers pull from: since 0.29 a stand order went there only once batched
+  (a computer before 0.29 would have taken a waiting one for an organizer). On 29 Nov: GTA 33, Harry Potter 4,
+  Barbie 5 waiting orders were missing there.
+- Now every product SnapSTL makes goes to the shared records as soon as a report has it (`products.shared_sql`);
+  products SnapSTL doesn't make (stickers, magnets …) stay out. Claims are unchanged, so no stand is made twice.
+- Every computer must be on 0.30+ (they skip products they don't know); a computer on 0.29 or older would take a
+  waiting stand order for an organizer. Made on `change/local-parametric-model` only (owner: not on `main`).

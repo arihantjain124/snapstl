@@ -12,8 +12,10 @@ Adding a product = one entry here (and its defaults in `settings.default_stand_p
 
 0.29 (step 1 of the name stands): stand orders are read from the report and listed on the Orders page.
 0.30 (step 2): stand orders can be batched (one product per batch) and their models downloaded by the helper.
-A stand order reaches the shared records only once it's taken into a batch (`shared_sql`): a computer before
-0.29 would take a *ready* one for an organizer, and claims must be shared so no stand is made twice.
+0.43.2: a stand order reaches the shared records as soon as a report has it, like an organizer (`shared_sql`),
+so every computer sees new stand orders; before, only once it was taken into a batch (a computer before 0.29
+would have taken a *ready* one for an organizer — every computer is past that now). Claims stay shared, so
+no stand is made twice.
 """
 from __future__ import annotations
 
@@ -96,10 +98,9 @@ def organizer_sql(col: str = "sku") -> str:
 
 
 def shared_sql(t: str = "orders") -> str:
-    """SQL: this order may go to the shared records — an organizer always, a name stand once it's in a batch
-    (or already there)."""
-    return (f"({organizer_sql(t + '.sku')} OR {t}.state IN ('in_batch','bundled','printed') "
-            f"OR COALESCE({t}.in_remote,0)=1)")
+    """SQL: this order may go to the shared records — every product SnapSTL makes (0.43.2: name stands too,
+    not only once batched), or one already there."""
+    return f"({in_sql(SHARED, t + '.sku')} OR COALESCE({t}.in_remote,0)=1)"
 
 
 def stand_job(name: str, product: "Product", st) -> dict:

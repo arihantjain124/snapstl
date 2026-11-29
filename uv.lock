@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 
 [[package]]
@@ -1085,7 +1085,7 @@ wheels = [
 
 [[package]]
 name = "snapstl"
-version = "0.43.1"
+version = "0.43.2"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

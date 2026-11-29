@@ -750,8 +750,7 @@ def _push(rc) -> int:
             con.execute("INSERT OR REPLACE INTO sync_state(key, value) VALUES (?, '1')", (VIEW_SENT,))
         con.execute("INSERT OR IGNORE INTO sync_outbox(order_id, queued_at) SELECT order_id, ? FROM orders "
                     f"WHERE COALESCE(in_remote,0)=0 AND {products.shared_sql()}", (db.now(),))
-        # a name stand reaches the shared records only once it's in a batch (a computer before 0.29 would take a
-        # ready one for an organizer)
+        # an order of a product SnapSTL doesn't make never goes there
         con.execute("DELETE FROM sync_outbox WHERE order_id IN (SELECT order_id FROM orders "
                     f"WHERE NOT {products.shared_sql()})")
         queued = db.rows(con, "SELECT o.*, q.queued_at FROM sync_outbox q JOIN orders o USING(order_id) "
