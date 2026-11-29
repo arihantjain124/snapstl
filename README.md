@@ -430,7 +430,8 @@ print** (with the colours loaded) and beds to clear, and has **Refresh from Bamb
   page of the computer that does — plates To print / Printing / Printed, Verify, Completed, Label printed — up to a
   minute behind, with a banner saying whose page it is. It's view only: Start print, split, merge and remove stay
   on the computer that prints. **Verify**, **Whole plate failed** and **Reprint / problem** work from any
-  computer: the computer that prints carries them out within a few seconds (fix plates are made there). If it is
+  computer: the computer that prints carries them out within a few seconds (fix plates are made there; since
+  0.44.2 the answer comes first and the card disappears at once, the rest of the page follows a few seconds later). If it is
   off, nothing is saved and the page says so. The buttons at the top of the banner switch to this computer's own
   page.
 - **GTA, Harry Potter and Barbie on every computer** (0.43.4): ready name-stand orders are shared at once (they used

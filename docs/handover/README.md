@@ -28,7 +28,10 @@ release with the owner's requests and choices), `README.md` (what each page does
   "The Print page on every computer").
 - Shipped in **0.44.1** — Print label from any computer, with a shared claim per parcel so two computers never
   print the same parcel's label (`labelclaim.py`).
-- Next: nothing queued. Step 4 (24 printers) waits for the owner's answers.
+- Built, waiting for "ship it": **0.44.2** — Verify from another computer answers first (was 10 s), then
+  FARM-MANAGER publishes its page; the checked card is hidden on the asking computer meanwhile.
+- Confirmed on the MacBook (2026-11-30): FARM-MANAGER's Print page shows there, and Verify from there works.
+- Then nothing queued. Step 4 (24 printers) waits for the owner's answers.
 - Waiting on the owner: step 4 (24 printers) questions — see [waiting-questions.md](waiting-questions.md).
 
 ## Working from another computer (e.g. the MacBook)

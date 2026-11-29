@@ -140,12 +140,12 @@ def test_ask_is_carried_out_by_the_computer_that_prints(monkeypatch):
     monkeypatch.setattr(remote, "run", lambda path, body: {"fixes": [], "staff": body["staff"]})
     published = []
     monkeypatch.setattr(remote, "BOARD_FN", lambda: BOARD)
-    monkeypatch.setattr(remote, "publish", lambda b: published.append(b))
+    monkeypatch.setattr(remote, "publish", lambda b: published.append([r["state"] for r in link.reqs.values()]))
     monkeypatch.setattr(sync.LOOP, "kick", lambda: None)
     # the asking side waits; meanwhile the computer that prints (same fake records) takes it on its next tick
     monkeypatch.setattr(time, "sleep", lambda s: remote.SERVER.serve())
     assert remote.ask("farm", "/api/verify", {"staff": "Asha"}) == {"fixes": [], "staff": "Asha"}
-    assert published, "the page is published before the answer, so the asking computer shows it at once"
+    assert published == [["done"]], "0.44.2: the answer first (the person hears back at once), then the page"
     with pytest.raises(remote.RemoteError, match="Only checks"):
         remote.ask("farm", "/api/makeit/start", {})
 
@@ -241,3 +241,5 @@ def test_page_is_view_only_for_another_computers_print_page():
     assert "function mkView(" in html and "mkRoRow" in html and "if(mkRO())return mkRoRow" in html
     assert "mkCall('/api/verify'" in html and "mkCall('/api/verify/plate-failed'" in html and "/api/remote/run" in html
     assert "post('/api/verify'," not in html  # every check goes through mkCall
+    # 0.44.2: the answer comes before the page — the checked card stays hidden until the page catches up
+    assert "VSENT.set(c.order_id" in html and "!(mkRO()&&vSent(c))" in html and "function mkSoon(" in html

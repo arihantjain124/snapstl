@@ -11,7 +11,8 @@ the batch folders. So that every computer shows the same Print page:
   * **Verify** (and Whole plate failed, Completed → Reprint / problem, the letters list) pressed on another
     computer is a **request** (`snapstl.print_requests`, `ask()`), carried out by the computer that prints
     with its own code (`verify.submit` …) within a few seconds (`SERVER`), so fix plates and reprints are made
-    where the plate files are. A request not taken within a minute is never run (cancelled): the person is
+    where the plate files are. It answers first, then publishes its page (0.44.2); the asking page hides the
+    checked card until that page arrives. A request not taken within a minute is never run (cancelled): the person is
     told nothing was saved.
 
 Each computer keeps one connection of its own for this (a request is checked every 3 s); the sync (sync.py)
@@ -194,7 +195,7 @@ def ask(to: str, path: str, body: dict | None, wait_s: float = WAIT_S) -> dict:
                                          (uid,)).fetchone())
         st = (r or {}).get("state")
         if st == "done":
-            _boards_cache = (0.0, _boards_cache[1])  # its page was published before the answer: read it again
+            _boards_cache = (0.0, _boards_cache[1])  # its page follows in a few seconds: read it again next time
             return json.loads(r["result"] or "{}")
         if st == "refused":
             raise RemoteError(r["error"] or "Refused")
@@ -287,6 +288,7 @@ class _Server:
                              "LIMIT 5 FOR UPDATE SKIP LOCKED) RETURNING *", (computer.ID,)).fetchall()
 
         reqs = sorted(_SERVE.run(take), key=lambda r: r["created_at"])
+        ok = False
         for q in reqs:
             from . import extras
 
@@ -296,17 +298,19 @@ class _Server:
                 out, err = None, str(e)
             except Exception as e:  # noqa: BLE001
                 out, err = None, f"{computer.NAME} couldn't do it: {sync._short(e)}"
-            if err is None and BOARD_FN is not None:
-                try:  # the asking computer reloads its page as soon as it hears back: show it there at once
-                    publish(BOARD_FN())
-                    self.last_pub = time.time()
-                except Exception:  # noqa: BLE001
-                    pass
+            # 0.44.2 (owner): the answer first — the person waiting hears back at once; the page follows
             _SERVE.run(lambda c: c.execute(
                 f"UPDATE {S}.print_requests SET state = %s, result = %s, error = %s, done_at = clock_timestamp() "
                 "WHERE uid = %s", ("refused" if err else "done", json.dumps(out, default=str) if err is None else None,
                                    err, q["uid"])))
             self.done += 1
+            ok = ok or err is None
+        if ok and BOARD_FN is not None:
+            try:  # then the Print page, so the asking computer shows the change a few seconds later
+                publish(BOARD_FN())
+                self.last_pub = time.time()
+            except Exception:  # noqa: BLE001
+                pass
         if reqs:
             sync.LOOP.kick()  # the checks and orders reach the shared records soon
         return len(reqs)

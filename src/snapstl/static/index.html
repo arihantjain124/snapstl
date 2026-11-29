@@ -1618,6 +1618,11 @@ const mkKey=r=>r.batch_id+'|'+r.file;
 // 0.44.0: the Print page of the computer that prints, shown on every other computer (view only). Checks (Verify,
 // Whole plate failed, Reprint / problem, the letters list) are carried out by that computer (remote.py).
 let MKOF='';try{MKOF=localStorage.getItem('mkof')||''}catch{}
+// 0.44.2: the computer that prints answers first and publishes its page a few seconds later — a card checked here
+// stays hidden until that page arrives (at most 5 minutes), and the page is read again soon
+const VSENT=new Map();
+const vSent=c=>{const t=VSENT.get(c.order_id);if(!t)return false;if(Date.now()/1000-t>300){VSENT.delete(c.order_id);return false}return !(MK.view_of&&MK.view_of.at>t)};
+function mkSoon(){if(!mkRO())return;for(const ms of [5000,12000,25000])setTimeout(()=>{if(tab==='makeit'&&!document.hidden&&!VBUSY)loadMakeIt()},ms)}
 const mkRO=()=>!!(MK&&MK.view_of);
 const mkWhere=()=>esc((MK&&MK.view_of&&MK.view_of.computer_name)||'the computer that prints');
 function mkCall(path,body){return mkRO()?post('/api/remote/run',{to:MK.view_of.computer_id,path,body}):post(path,body)}
@@ -1883,11 +1888,11 @@ function vItem(card,i){const k=vKey(i);
 async function vPlateFailed(key){const [bid,...f]=key.split('|'),file=f.join('|'),who=vAuth();if(!who)return;
   if(!confirm(`The whole plate ${file.split('/').pop()} failed?\n\nEverything on it that isn't checked yet goes back to print: the plate returns to its list.`))return;
   $('mknote').innerHTML='<div class="w"><span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Sending the plate back to print…</div>';
-  try{await mkCall('/api/verify/plate-failed',{carrier:{batch_id:+bid,file},...who});$('mknote').innerHTML=`<div class="w">${esc(file.split('/').pop())}: back to its list to print again.</div>`}
+  try{await mkCall('/api/verify/plate-failed',{carrier:{batch_id:+bid,file},...who});mkSoon();$('mknote').innerHTML=`<div class="w">${esc(file.split('/').pop())}: back to its list to print again.</div>`}
   catch(e){$('mknote').innerHTML='';alert(e.message)}loadMakeIt()}
 let VBUSY=false;  // a check is being saved: keep its card (and the saving screen) until it's done
 function vRender(force){if(VBUSY||(!force&&$('mkverify').contains(document.activeElement)))return;vWho();
-  const all=MK.verify||[],q=$('vq').value.trim().toLowerCase(),L=all.filter(c=>(!MKVPROD||c.product===MKVPROD)&&(!q||`${c.name} ${c.order_id} ${c.batch}`.toLowerCase().includes(q)));
+  const all=MK.verify||[],q=$('vq').value.trim().toLowerCase(),L=all.filter(c=>!(mkRO()&&vSent(c))&&(!MKVPROD||c.product===MKVPROD)&&(!q||`${c.name} ${c.order_id} ${c.batch}`.toLowerCase().includes(q)));
   const other=MK.verify_waiting_other||0;
   $('vinfo').textContent=`${all.length} name${all.length===1?'':'s'} to check${other?` · ${other} waiting for their other part to print`:''}`;
   $('mkverify').innerHTML=L.length?L.map(c=>{const ci=all.indexOf(c),todo=c.items.filter(i=>i.status==='waiting'),bad=todo.some(i=>(VSEL[vKey(i)]||{result:'good'}).result!=='good');
@@ -1911,7 +1916,7 @@ function vRender(force){if(VBUSY||(!force&&$('mkverify').contains(document.activ
     if(card){card.classList.add('vbusy');card.querySelectorAll('button,select,input').forEach(x=>x.disabled=true);
       card.insertAdjacentHTML('beforeend',`<div class="vsaving"><span class="spin"></span><b>Saving…</b><span>${bad.length?'making the fix plate — this can take a few seconds':'moving to Completed'}</span></div>`)}
     try{const r=await mkCall('/api/verify',{results,...who});
-      for(const i of c.items)delete VSEL[vKey(i)];
+      for(const i of c.items)delete VSEL[vKey(i)];if(mkRO()){VSENT.set(c.order_id,Date.now()/1000);mkSoon()}
       $('mknote').innerHTML=r.fixes.length?`<div class="w">${esc(c.name)}: fix plate${r.fixes.length>1?'s':''} made — ${r.fixes.map(f=>esc(f.split('/').pop())).join(', ')} — at the top of Bases / Letters.</div>`:`<div class="ok">${esc(c.name)} checked by ${esc(who.staff)}: ready to pack (Completed).</div>`}
     catch(e){if(/already checked/i.test(e.message)){for(const i of c.items)delete VSEL[vKey(i)];$('mknote').innerHTML=`<div class="w">${esc(e.message)}</div>`}else alert(e.message)}
     finally{VBUSY=false}loadMakeIt()};
@@ -2002,7 +2007,7 @@ function cRender(){const L=cRows();
   const cFix=async(r,results,what)=>{const who=vAuth();if(!who)return false;
     if(!confirm(`${r.name}: ${what}?\n\nA fix plate is made and the order goes back to Printing until it is checked good again.`))return false;
     $('mknote').innerHTML='<div class="w"><span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Making the fix plate…</div>';
-    try{const res=await mkCall('/api/verify',{results,...who});CPICK=null;
+    try{const res=await mkCall('/api/verify',{results,...who});CPICK=null;mkSoon();
       $('mknote').innerHTML=`<div class="w">Fix plate made: ${res.fixes.map(f=>esc(f.split('/').pop())).join(', ')}</div>`}catch(e){$('mknote').innerHTML='';alert(e.message)}loadMakeIt();return true};
   document.querySelectorAll('[data-cprob]').forEach(x=>x.onchange=async()=>{const v=x.value;if(!v)return;const r=MK.completed.find(o=>o.order_id===x.dataset.cprob);
     const of=p=>(r.items||[]).filter(i=>i.part===p),b=of('bases'),n=of('names');

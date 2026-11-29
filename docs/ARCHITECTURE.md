@@ -818,8 +818,10 @@ Now (owner, 2026-11-30: view + Verify from any computer; Print page only):
 * **Checks from anywhere.** Verify, Whole plate failed, Completed → Reprint / problem and the letters list go
   through `mkCall` → `POST /api/remote/run` → `remote.ask` → `snapstl.print_requests`; the computer that prints
   (`remote.SERVER`, every 3 s, its own connection) runs them with the same code as its own buttons
-  (`remote.run` → `verify.submit` / `plate_failed` / `letter_pieces`), publishes its board, then stores the
-  answer. A request not taken within 40 s is cancelled by the asking computer and one older than 60 s is never
+  (`remote.run` → `verify.submit` / `plate_failed` / `letter_pieces`), stores the answer, then publishes its
+  board (0.44.2, owner: answer first — a Verify from the MacBook took 10 s when the board came first; the asking
+  page hides the checked card (`VSENT`) until a board newer than the answer arrives, and reads it again after
+  5, 12 and 25 s). A request not taken within 40 s is cancelled by the asking computer and one older than 60 s is never
   run, so nothing is saved late without anyone knowing. Only these three paths are accepted (`remote.PATHS`).
 * Printed outside / Undo the mark need no request: they change the order's label fields, which sync anyway.
 * No shared-records version change in 0.44.0: older SnapSTLs don't know the new tables and show their own page.

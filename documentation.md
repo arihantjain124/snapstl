@@ -873,6 +873,12 @@ English hard — the language help was skipped by the owner).
   asks before a split. Splits put Express names and clubbed orders first; split leftovers are started next.
 - Breaks (30 + 15 min, no fixed time): not planned — the 15 minutes to take a plate off covers short gaps.
 
+### 2026-11-30: 0.44.2 Verify from another computer answers first
+- Owner checked 0.44.0/0.44.1 on the MacBook: the Print page shows FARM-MANAGER's plates, and Verify there works —
+  but took 10.2 s from press to answer (FARM-MANAGER worked out and published its page before answering).
+- Owner: answer first, then update the page. Now FARM-MANAGER stores the answer, then publishes; the MacBook hides
+  the checked card until FARM-MANAGER's newer page arrives and reads the page again after 5, 12 and 25 s.
+
 ### 2026-11-30: 0.44.1 Print label from any computer
 - Owner (0.44.0 discussion): labels should print from any computer too. Found: a label job already runs on the
   computer where it's pressed (its own Helper, ShopDeck sign-in and printer; `lp` on a Mac), but its "a label is on
