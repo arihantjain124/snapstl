@@ -319,6 +319,7 @@ LATE_MIGRATIONS = [
     ("label_jobs", "street_fix", "TEXT"),     # 0.43.2: the Street/Area a person confirmed (the helper types it)
     ("label_jobs", "refused", "TEXT"),        # 0.43.2: JSON — couriers ClickPost refused for this label (tried once)
     ("downloads", "requeued_at", "REAL"),     # 0.43.3: a name that failed / timed out waits at the back of the queue
+    ("label_jobs", "claimed", "INTEGER"),     # 0.44.1: 1 = this job holds its parcel's claim in the shared records
 ]
 
 

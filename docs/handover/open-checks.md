@@ -26,6 +26,9 @@ Ask about or check these before building further on the same feature. Remove a l
   letters landing in Check name.
 
 ## Shared records
+- 0.44.1 (after shipping): every computer updated (version 5); the first label printed from a MacBook (Shipping
+  labels turned on there, Helper + ShopDeck + printer), and Print label on FARM-MANAGER for the same parcel
+  refused meanwhile ("being made on …").
 - 0.44.0: on the MacBook (after Settings → Updates) the Print page shows FARM-MANAGER's plates with the banner;
   one Verify Confirm pressed there moves the card to Completed on both computers within a few seconds.
 - 0.43.4: every other computer pressed Settings → Updates (version 4), and a GTA / Harry Potter / Barbie order

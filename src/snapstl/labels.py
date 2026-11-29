@@ -65,7 +65,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import db, platform_os, products
+from . import db, labelclaim, platform_os, products
 
 ACTIVE = ("queued", "working", "login", "printing")
 OK_STATUSES = ("PRINT", "AWB-EXPIRED", "PACK")  # a label can be made / fetched (0.36.2: PACK too, from Pack)
@@ -167,41 +167,70 @@ def request(order_ids: list[str], staff: str = "", items_ready: bool = False, se
     ids = list(dict.fromkeys(o for o in order_ids if o))
     if not ids:
         raise LabelError("Choose an order")
-    with _LOCK, db.tx() as con:
-        parcels = {}
-        for oid in ids:
-            p = parcel(con, oid)
-            parcels.setdefault(p["key"], p)
-        if st.labels.one_at_a_time and len(parcels) > 1:
-            raise LabelError("One label at a time (Settings → Logistics → Shipping labels)")
-        busy = con.execute(f"SELECT key FROM label_jobs WHERE state IN ({','.join('?' * len(ACTIVE))})",
-                           ACTIVE).fetchall()
-        if st.labels.one_at_a_time and busy:
-            raise LabelError("A label is on its way already — wait for it to finish")
-        busy_keys = {r[0] for r in busy}
-        out = []
-        for key, p in parcels.items():
-            if key in busy_keys:
-                raise LabelError(f"{key}: a label is on its way already")
-            why = problems(p)
-            if why:
-                raise LabelError(f"{key}: " + "; ".join(why))
-            if p["others"] and not items_ready:
-                raise LabelError(f"{key}: the parcel also holds " + ", ".join(x["product"] for x in p["others"])
-                                 + " — confirm every item is ready first")
-            expected = {"lines": [{k: x[k] for k in ("order_id", "sku", "quantity", "ours", "kind", "name")}
-                                  for x in p["lines"]]}
-            now = db.now()
-            cur = con.execute("INSERT INTO label_jobs(key, search, clubbed, expected, state, step, items_ready_by, "
-                              "staff, created_at, updated_at) VALUES (?,?,?,?, 'queued', 'find', ?,?,?,?)",
-                              (key, p["search"], int(p["clubbed"]), json.dumps(expected),
-                               (staff or "someone") if p["others"] else None, staff or None, now, now))
-            db.add_activity(con, "label", f"Print label: {key}" + (f" (all items ready — {staff})" if p["others"] else ""))
-            _trace(con, int(cur.lastrowid), f"Print label pressed by {staff or 'someone'}"
-                   + (" (all items ready)" if p["others"] else ""))
-            out.append(_job(con, int(cur.lastrowid)))
+    with _LOCK:
+        with db.tx() as con:
+            parcels = {}
+            for oid in ids:
+                p = parcel(con, oid)
+                parcels.setdefault(p["key"], p)
+            if st.labels.one_at_a_time and len(parcels) > 1:
+                raise LabelError("One label at a time (Settings → Logistics → Shipping labels)")
+            busy = _busy(con)
+            if st.labels.one_at_a_time and busy:
+                raise LabelError("A label is on its way already — wait for it to finish")
+            for key, p in parcels.items():
+                if key in busy:
+                    raise LabelError(f"{key}: a label is on its way already")
+                why = problems(p)
+                if why:
+                    raise LabelError(f"{key}: " + "; ".join(why))
+                if p["others"] and not items_ready:
+                    raise LabelError(f"{key}: the parcel also holds " + ", ".join(x["product"] for x in p["others"])
+                                     + " — confirm every item is ready first")
+        # 0.44.1: no other computer may be making (or have just made) this parcel's label
+        taken: list[str] = []
+        try:
+            claimed = False
+            for key in parcels:
+                claimed = _claim(key, staff) or claimed
+                taken.append(key)
+            out = []
+            with db.tx() as con:
+                busy = _busy(con)
+                for key, p in parcels.items():
+                    if key in busy:
+                        raise LabelError(f"{key}: a label is on its way already")
+                    expected = {"lines": [{k: x[k] for k in ("order_id", "sku", "quantity", "ours", "kind", "name")}
+                                          for x in p["lines"]]}
+                    now = db.now()
+                    cur = con.execute("INSERT INTO label_jobs(key, search, clubbed, expected, state, step, items_ready_by, "
+                                      "staff, created_at, updated_at, claimed) VALUES (?,?,?,?, 'queued', 'find', ?,?,?,?,?)",
+                                      (key, p["search"], int(p["clubbed"]), json.dumps(expected),
+                                       (staff or "someone") if p["others"] else None, staff or None, now, now,
+                                       int(claimed)))
+                    db.add_activity(con, "label", f"Print label: {key}" + (f" (all items ready — {staff})" if p["others"] else ""))
+                    _trace(con, int(cur.lastrowid), f"Print label pressed by {staff or 'someone'}"
+                           + (" (all items ready)" if p["others"] else ""))
+                    out.append(_job(con, int(cur.lastrowid)))
+        except Exception:
+            for key in taken:
+                labelclaim.unclaim(key)
+            raise
     WATCHER.kick()
     return out
+
+
+def _busy(con) -> set[str]:
+    return {r[0] for r in con.execute(f"SELECT key FROM label_jobs WHERE state IN ({','.join('?' * len(ACTIVE))})",
+                                      ACTIVE)}
+
+
+def _claim(key: str, staff: str = "") -> bool:
+    """The parcel's claim in the shared records (labelclaim.py); LabelError when another computer has it."""
+    try:
+        return labelclaim.claim(key, staff)
+    except labelclaim.ClaimError as e:
+        raise LabelError(str(e)) from e
 
 
 def _settings():
@@ -658,8 +687,10 @@ def fix_address(job_id: int, street: str, staff: str = "") -> dict:
             raise LabelError("A label is on its way already — wait for it to finish")
         if con.execute("SELECT 1 FROM label_jobs WHERE key=? AND state='done' AND id>?", (j["key"], job_id)).fetchone():
             raise LabelError("This parcel's label was printed since")
+        claimed = _claim(j["key"], staff)  # 0.44.1 (kept while it waited; taken again to be sure)
         _trace(con, job_id, f"Use this pressed by {staff or 'someone'}: Street/Area \"{old}\" → \"{text}\"")
-        _set(con, job_id, state="queued", step="find", error=None, street_fix=text, wait_until=None)
+        _set(con, job_id, state="queued", step="find", error=None, street_fix=text, wait_until=None,
+             claimed=int(claimed or bool(j.get("claimed"))))
         db.add_activity(con, "label", f"{j['key']}: Street/Area made longer for ShopDeck ({staff or 'someone'})")
         out = _job(con, job_id)
     _FRONT.pop(job_id, None)
@@ -863,8 +894,10 @@ def from_pack(job_id: int, staff: str = "") -> dict:
             raise LabelError("A label is on its way already — wait for it to finish")
         if con.execute("SELECT 1 FROM label_jobs WHERE key=? AND state='done' AND id>?", (j["key"], job_id)).fetchone():
             raise LabelError("This parcel's label was printed since")
+        claimed = _claim(j["key"], staff)  # 0.44.1: freed when the job stopped — taken again
         _trace(con, job_id, f"Get label from Pack pressed by {staff or 'someone'}")
-        _set(con, job_id, state="queued", step="pack", error=None, pack_tries=0, pressed_at=None, wait_until=None)
+        _set(con, job_id, state="queued", step="pack", error=None, pack_tries=0, pressed_at=None, wait_until=None,
+             claimed=int(claimed))
         db.add_activity(con, "label", f"Get label from Pack: {j['key']}")
         out = _job(con, job_id)
     WATCHER.kick()
@@ -919,6 +952,9 @@ def _finish(job_id: int, path: Path) -> None:
                                                                            f"printed on {st.labels.printer}"))
         db.add_activity(con, "label", f"Label {j['key']} AWB {j['new_awb']} ({j['courier'] or ''})"
                         + (f" — not printed: {err}" if err else f" printed on {st.labels.printer}"))
+    from . import sync
+
+    sync.LOOP.kick()  # 0.44.1: other computers see the parcel's claim end (and Label done) soon
 
 
 def reprint(job_id: int) -> dict:

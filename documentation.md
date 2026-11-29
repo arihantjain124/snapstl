@@ -873,6 +873,17 @@ English hard — the language help was skipped by the owner).
   asks before a split. Splits put Express names and clubbed orders first; split leftovers are started next.
 - Breaks (30 + 15 min, no fixed time): not planned — the 15 minutes to take a plate off covers short gaps.
 
+### 2026-11-30: 0.44.1 Print label from any computer
+- Owner (0.44.0 discussion): labels should print from any computer too. Found: a label job already runs on the
+  computer where it's pressed (its own Helper, ShopDeck sign-in and printer; `lp` on a Mac), but its "a label is on
+  its way already" check only sees that computer, and the parcel's report lines were only on the computer that
+  uploaded the report.
+- Built: every label job claims its parcel in the shared records first (refused while another computer makes it,
+  and for 15 minutes after another printed it; no shared records → no label); the sync frees it when the job ends.
+  Report lines come down from the shared records. On another computer's Print page, Print label and Reprint label
+  work with this computer's own label setup. Shared records version 5 (every computer must update; an older one
+  wouldn't claim).
+
 ### 2026-11-30: 0.44.0 The Print page on every computer; handover notes in the repo
 - Owner: sync every status (Printing, To print, Printed, Verify, Label printed …) so all computers show the same.
   Found: the Orders page tabs were already shared (2,690 of 2,710 orders matched); 20 differed (12 name stands

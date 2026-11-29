@@ -258,6 +258,19 @@ CREATE TABLE IF NOT EXISTS snapstl.print_requests (
 );
 CREATE INDEX IF NOT EXISTS print_requests_to ON snapstl.print_requests (to_computer, state);
 COMMENT ON TABLE snapstl.print_requests IS 'A check (Verify, Whole plate failed, letters list) asked on one computer, carried out by the computer that prints (remote.py). Not run if not taken within a minute (cancelled).';
+-- 0.44.1: one label per parcel across every computer (labelclaim.py)
+CREATE TABLE IF NOT EXISTS snapstl.label_claims (
+    parcel_key    text PRIMARY KEY,
+    state         text NOT NULL CHECK (state IN ('active', 'free')),
+    computer_id   text,
+    computer_name text,
+    staff         text,
+    claimed_at    timestamptz,
+    updated_at    timestamptz NOT NULL DEFAULT clock_timestamp(),
+    done_at       timestamptz,
+    last_result   text
+);
+COMMENT ON TABLE snapstl.label_claims IS 'Print label: the computer making a parcel''s label (parcel_key = clubbed order ID or order ID). active = a job is running there (refreshed by every sync); free = none (done_at: when its label was printed).';
 
 CREATE TABLE IF NOT EXISTS snapstl.spares (
     uid        text PRIMARY KEY,
@@ -484,7 +497,7 @@ DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['order_records', 'batch_records', 'meta', 'report_rows', 'report_uploads',
                            'order_notes', 'usage_counts', 'staff', 'print_checks', 'print_boards',
-                           'print_requests', 'spares'] LOOP
+                           'print_requests', 'label_claims', 'spares'] LOOP
     IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = format('snapstl.%I', t)::regclass) THEN
       EXECUTE format('ALTER TABLE snapstl.%I ENABLE ROW LEVEL SECURITY', t);
     END IF;
@@ -954,5 +967,5 @@ BEGIN
 EXCEPTION WHEN others THEN  -- never block the sync: the stamps are only compared, and merge upgrades them too
   RAISE WARNING 'SnapSTL: status stamps not rewritten: %', SQLERRM;
 END $$;
-INSERT INTO snapstl.meta(key, value) VALUES ('schema_version', '4')
+INSERT INTO snapstl.meta(key, value) VALUES ('schema_version', '5')
     ON CONFLICT (key) DO NOTHING;

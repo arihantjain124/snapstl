@@ -116,6 +116,7 @@ Snapstl/
 │   ├── computer.py           this computer's id + name (on batches and in the shared records)
 │   ├── sync.py               shared order records in Supabase: claim, push, pull, merge, background loop
 │   ├── remote.py             0.44: the Print page on every computer (published, view only) + checks sent to the printing computer
+│   ├── labelclaim.py         0.44.1: one label per parcel across computers (claim in the shared records before a label job)
 │   ├── report.py             the rest of each Magicians_35 report row (typed) → snapstl.report_rows / orders_full
 │   ├── shop.py               the `shop` schema: every product's report rows, tidied in SQL, views for questions
 │   ├── farm.py               print farm: Bambuddy client (stdlib HTTP), printers + their job (farm.json),
@@ -821,7 +822,19 @@ Now (owner, 2026-11-30: view + Verify from any computer; Print page only):
   answer. A request not taken within 40 s is cancelled by the asking computer and one older than 60 s is never
   run, so nothing is saved late without anyone knowing. Only these three paths are accepted (`remote.PATHS`).
 * Printed outside / Undo the mark need no request: they change the order's label fields, which sync anyway.
-* No shared-records version change: older SnapSTLs don't know the new tables and simply show their own page.
+* No shared-records version change in 0.44.0: older SnapSTLs don't know the new tables and show their own page.
+* **Print label from any computer (0.44.1, `labelclaim.py`).** A label job runs on the computer where it was pressed
+  (its own Helper, ShopDeck sign-in and label printer), so local checks can't see another computer's job. Every
+  job first claims its parcel (clubbed order ID or order ID) in `snapstl.label_claims`: refused while another
+  computer's job is active (its claim is refreshed by every sync; one not refreshed for 30 minutes — that computer
+  is off — can be taken over) and for 15 minutes after another computer printed it (until Label done reaches
+  this computer); the same computer may always claim again (Get label from Pack, Use this, a new label after an
+  expired AWB). No shared records reachable → no label (fails closed); no shared records set up at all (one
+  computer) → no claim. The sync frees the claim once the job is done / stopped / cancelled (`sync_claims`; a
+  job waiting for an address keeps it); a claim taken for a job that then isn't made is given back at once.
+  The report's lines (every product) now come down from `shop.report_lines` to `shop_lines` (`sync._pull_lines`),
+  so any computer knows each parcel's lines. Shared records version **5**: a computer before 0.44.1 wouldn't
+  claim, so it stops syncing until updated.
 * **Orders tabs that differed (0.44.0, `sync._check_views` + `_push`).** On 2026-11-30, 20 of 2,710 orders had
   another Orders tab in the shared records than on FARM-MANAGER: an offer never changes a record's view (Ready /
   Check name), and Skips older than a report's update were never sent. Now an offer that comes back with another

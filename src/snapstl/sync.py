@@ -61,6 +61,7 @@ from .ingest import PRINT_STATUSES as _PS  # noqa: E402
 
 PRINT_SQL = ", ".join(f"'{x}'" for x in sorted(_PS))
 from . import report as _report  # noqa: E402
+from . import labelclaim as _labelclaim  # noqa: E402
 from . import spares as _spares  # noqa: E402
 from . import tabs as _tabs  # noqa: E402
 
@@ -303,7 +304,7 @@ CREATE TABLE IF NOT EXISTS {SCHEMA}.print_requests (
 );
 CREATE INDEX IF NOT EXISTS print_requests_to ON {SCHEMA}.print_requests (to_computer, state);
 COMMENT ON TABLE {SCHEMA}.print_requests IS 'A check (Verify, Whole plate failed, letters list) asked on one computer, carried out by the computer that prints (remote.py). Not run if not taken within a minute (cancelled).';
-{_spares.PG_SQL.format(S=SCHEMA)}{REPORT_SQL}-- Only SnapSTL (the database owner, through the connection string) reads or writes these tables.
+{_labelclaim.setup_sql(SCHEMA)}{_spares.PG_SQL.format(S=SCHEMA)}{REPORT_SQL}-- Only SnapSTL (the database owner, through the connection string) reads or writes these tables.
 -- Row level security with no policies refuses everyone else, and Supabase's API roles get no access
 -- even if the schema is ever exposed in the Data API settings. The owner bypasses RLS.
 DO $$
@@ -311,7 +312,7 @@ DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['order_records', 'batch_records', 'meta', 'report_rows', 'report_uploads',
                            'order_notes', 'usage_counts', 'staff', 'print_checks', 'print_boards',
-                           'print_requests', 'spares'] LOOP
+                           'print_requests', 'label_claims', 'spares'] LOOP
     IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = format('{SCHEMA}.%I', t)::regclass) THEN
       EXECUTE format('ALTER TABLE {SCHEMA}.%I ENABLE ROW LEVEL SECURITY', t);
     END IF;
@@ -355,7 +356,9 @@ EXCEPTION WHEN others THEN  -- never block the sync: the stamps are only compare
   RAISE WARNING 'SnapSTL: status stamps not rewritten: %', SQLERRM;
 END $$;
 """
-SCHEMA_VERSION = 4  # of the shared records; a newer one makes older apps stop syncing (update them)
+SCHEMA_VERSION = 5  # of the shared records; a newer one makes older apps stop syncing (update them)
+# 5 (0.44.1): Print label from any computer — every computer must claim the parcel first (label_claims); an older
+#   SnapSTL wouldn't, and could print a parcel's label a second time
 # 4 (0.43.4): ready name stands (GTA, Harry Potter, Barbie) are shared at once — a computer before 0.29 would take
 # one for an organizer, so every computer must be updated before it syncs again
 # 2 (0.23): order flow + logistics fields, order_notes, usage_counts: older SnapSTLs must not write
@@ -1005,6 +1008,31 @@ def _pull_checks(rc) -> None:
                         (rows[-1]["stored_text"],))
 
 
+def _pull_lines(rc) -> int:
+    """0.44.1: every product's report rows from the shared records (shop.report_lines) → shop_lines here, so a
+    computer that didn't upload the report knows each parcel's lines (Print label). This computer's own newer
+    line, not sent yet, is kept."""
+    with db.tx() as con:
+        r = con.execute("SELECT value FROM sync_state WHERE key='lines_pulled_until'").fetchone()
+    q = f"SELECT order_id, data, status_at, report_file, updated_at::text AS updated_text FROM {_shop.S}.report_lines"
+    rows = (rc.execute(q + f" WHERE updated_at > %s::timestamptz - interval '{PULL_OVERLAP_S} seconds' "
+                           "ORDER BY updated_at", (r[0],)) if r else rc.execute(q + " ORDER BY updated_at")).fetchall()
+    n = 0
+    with db.tx() as con:
+        for x in rows:
+            cur = con.execute("SELECT status_at, sent FROM shop_lines WHERE order_id=?", (x["order_id"],)).fetchone()
+            if cur and (not cur[1] or (cur[0] or "") > (x["status_at"] or "")):
+                continue  # this computer's own line is newer or on its way
+            data = x["data"] if isinstance(x["data"], str) else json.dumps(x["data"], sort_keys=True)
+            con.execute("INSERT OR REPLACE INTO shop_lines(order_id, data, status_at, file, sent) VALUES (?,?,?,?,1)",
+                        (x["order_id"], data, x["status_at"] or "", x["report_file"]))
+            n += 1
+        if rows:
+            con.execute("INSERT OR REPLACE INTO sync_state(key, value) VALUES ('lines_pulled_until', ?)",
+                        (rows[-1]["updated_text"],))
+    return n
+
+
 def _pull_notes(rc) -> int:
     with db.tx() as con:
         r = con.execute("SELECT value FROM sync_state WHERE key='notes_pulled_until'").fetchone()
@@ -1103,9 +1131,11 @@ def sync_now() -> dict:
                 STATUS.pulled = _pull(rc)
                 _pull_notes(rc)
                 _pull_checks(rc)
+                _pull_lines(rc)
             with _remote() as rc:  # stale claims released while pulling; views that differ (once a day)
                 _check_views(rc)
                 STATUS.pushed += _push(rc)
+                _labelclaim.sync_claims(rc, SCHEMA)  # 0.44.1: parcels whose label job ended here are free again
             STATUS.last_ok = time.time()
             STATUS.error = ""
         except SyncError as e:

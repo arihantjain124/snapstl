@@ -421,6 +421,11 @@ print** (with the colours loaded) and beds to clear, and has **Refresh from Bamb
   Since 0.43.4 each card shows the colour the plate needs, and **Start** always asks which filament slot to print
   from (the printer's loaded slots, same colour first; a name stand asks for the block's and the letters' slot);
   picking another colour asks once more.
+- **Print label from any computer** (0.44.1): Print label on Completed works on every computer with Shipping
+  labels turned on (Settings → Logistics: the SnapSTL Helper in its Chrome, ShopDeck signed in, a label printer).
+  Before a label starts, the parcel is claimed in the shared records: while another computer is making its
+  label, or for 15 minutes after it printed one, Print label says so and nothing starts. Every computer must be
+  on 0.44.1 (**Settings → Updates**) — an older one stops syncing until it's updated.
 - **The Print page on every computer** (0.44.0): a computer that doesn't print (e.g. a MacBook) shows the Print
   page of the computer that does — plates To print / Printing / Printed, Verify, Completed, Label printed — up to a
   minute behind, with a banner saying whose page it is. It's view only: Start print, split, merge and remove stay

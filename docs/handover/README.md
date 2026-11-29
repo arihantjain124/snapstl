@@ -26,8 +26,9 @@ release with the owner's requests and choices), `README.md` (what each page does
   failed / Reprint / problem from any computer, carried out by FARM-MANAGER (no PIN — already gone since 0.36.4);
   the 20 orders whose Orders tab differed between FARM-MANAGER and the shared records (`remote.py`, ARCHITECTURE
   "The Print page on every computer").
-- Next: **0.44.1** — Print label from any computer, with a shared claim per parcel so two computers never
-  print the same parcel's label (shared records version 5).
+- Built, waiting for "ship it": **0.44.1** — Print label from any computer, with a shared claim per parcel so
+  two computers never print the same parcel's label (`labelclaim.py`; shared records version 5, so every computer
+  must press Settings → Updates after it ships).
 - Waiting on the owner: step 4 (24 printers) questions — see [waiting-questions.md](waiting-questions.md).
 
 ## Working from another computer (e.g. the MacBook)

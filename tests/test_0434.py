@@ -17,7 +17,7 @@ def _clean_after(client):  # noqa: F811
 def test_every_order_is_shared_at_once(client):  # noqa: F811
     from snapstl import ingest
 
-    assert sync.SCHEMA_VERSION == 4
+    assert sync.SCHEMA_VERSION >= 4
     ingest.ingest(report_029(ROWS), "r.csv")
     with db.tx() as con:
         stands = con.execute(f"SELECT COUNT(*) FROM orders WHERE NOT {products.organizer_sql('orders.sku')}").fetchone()[0]
