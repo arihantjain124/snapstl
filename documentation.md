@@ -1020,3 +1020,13 @@ English hard — the language help was skipped by the owner).
 - A computer must run this version to file pulled stand orders under New orders – to make; on an older one they
   show under Check name first. The bridge wording sticks once every computer runs it (each re-applies its own).
 - Tests: `tests/test_0432.py` (no Postgres needed); the shared-records tests (`test_sync.py`) were not run.
+- Owner: not just new orders but every workflow step, and every SnapSTL computer must show the same context,
+  now and in future — only local things (.3mf downloads, the helper extension, Bambuddy) stay per computer;
+  everything SnapSTL handles itself is kept in the database and synced. Binding: CLAUDE.md *One shared
+  database*, decision #84. Every order change is queued for Sync by the `orders_outbox_*` triggers; stand
+  orders were dropped from that queue until batched, now they go in every step (a computer sends the stand
+  orders it has the first time it runs 0.43.2, whatever step they're in).
+- Enforced by `tests/test_shared_everywhere.py`: every local table classified (`sync.SHARED_TABLES` /
+  `LOCAL_TABLES` / `NOT_SHARED_YET`), every order column sent or listed as local. Known gaps, still per
+  computer: `floor_events` (Stats / Today's work from the ShopDeck API), `care_log`, `print_failures`,
+  `activity`. Settings stay per computer (#22) until the owner decides.

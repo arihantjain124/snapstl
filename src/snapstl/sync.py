@@ -413,6 +413,61 @@ _OFFER = (
 )
 PUSH_BATCH = 1000  # orders sent per round trip group; sync_now repeats until the queue is empty
 
+# ---------------- what is shared (owner, 2026-11-29; CLAUDE.md "One shared database") ----------------
+# Every SnapSTL computer shows the same work because it reads the same records. Every local table is listed
+# here exactly once; tests/test_shared_everywhere.py fails for a table or order column nobody classified.
+#   SHARED_TABLES   local table → the Supabase table it reaches (pushed and pulled by this module)
+#   LOCAL_TABLES    local table → why it belongs to this computer only (files on its disk, its Chrome
+#                   extension, Bambuddy's own state, or the sync machinery itself)
+#   NOT_SHARED_YET  things SnapSTL handles itself that must be shared but aren't yet — the list only shrinks
+SHARED_TABLES = {
+    "orders": "order_records",          # every workflow column (_COLS), every product SnapSTL makes
+    "files": "report_uploads",
+    "batches": "batch_records",         # the batch as every computer sees it; its plates are files on its computer
+    "report_rows": "report_rows",
+    "shop_lines": "shop.report_lines",
+    "order_notes": "order_notes",
+    "usage_counts": "usage_counts",
+    "staff": "staff",
+    "plate_checks": "print_checks",
+    "spares": "spares",
+}
+LOCAL_TABLES = {
+    "downloads": "the helper extension's MakerWorld download queue on this computer; models land on its disk",
+    "model_use": "when this computer's downloaded model folders were last used (its own disk clean-up)",
+    "print_jobs": "plates this computer sliced and sent to Bambuddy from its own batch files; the order's "
+                  "progress (print_started_at, print_done_at, checked_at) is shared through orders",
+    "slices": "this computer's sliced 3MF files",
+    "bed_clears": "Bambuddy's printer bed state as this computer last confirmed it",
+    "extra_plates": "plates merged into this computer's own batch files (3MF on its disk)",
+    "extra_items": "what is on those merged plates",
+    "label_jobs": "Print label presses run by this computer's helper extension on ShopDeck; the label itself "
+                  "is shared through orders (label_at, label_by)",
+    "label_events": "steps of those label jobs",
+    "shopdeck_live": "the ShopDeck API's last answer on the one computer holding the key; statuses reach "
+                     "every computer through orders",
+    "sync_outbox": "sync machinery: changes still to send",
+    "sync_state": "sync machinery: how far this computer has read",
+    "sync_flags": "sync machinery",
+}
+NOT_SHARED_YET = {
+    "floor_events": "labelled / picked up per order (ShopDeck API → Stats, Today's work): only on the computer "
+                    "holding the ShopDeck key",
+    "care_log": "printer maintenance ticked on Today's work",
+    "print_failures": "why a print failed, typed by staff",
+    "activity": "the activity log on Print",
+}
+# order columns that stay on this computer (everything else in `orders` must be in _COLS)
+LOCAL_ORDER_COLS = {
+    "batch_id": "this computer's own batch number (shared as batch_uid / batch_label)",
+    "batch_computer": "sent as computer_name", "batch_computer_id": "sent as computer_id",
+    "in_remote": "whether the shared records have it yet",
+    "name_edited": "set again on each computer when a name change arrives",
+    "last_error": "this computer's last error making it",
+    "first_file": "which file this computer first read it from", "last_file": "and last",
+    "first_seen": "when this computer first saw it", "updated_at": "when this computer last changed it",
+}
+
 
 class SyncError(RuntimeError):
     """The shared records couldn't be reached or refused the change."""
