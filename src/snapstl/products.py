@@ -12,8 +12,11 @@ Adding a product = one entry here (and its defaults in `settings.default_stand_p
 
 0.29 (step 1 of the name stands): stand orders are read from the report and listed on the Orders page.
 0.30 (step 2): stand orders can be batched (one product per batch) and their models downloaded by the helper.
-A stand order reaches the shared records only once it's taken into a batch (`shared_sql`): a computer before
-0.29 would take a *ready* one for an organizer, and claims must be shared so no stand is made twice.
+Until 0.43.4 a stand order reached the shared records only once it was taken into a batch (a computer before 0.29
+would take a *ready* one for an organizer), so the other computers never saw ready GTA / Harry Potter / Barbie
+orders (owner, 2026-11-29). Since 0.43.4 every order is shared at once; the shared records' version went up to 4
+(`sync.SCHEMA_VERSION`), so a computer not updated stops syncing (and asks to be updated) instead of taking a
+stand for an organizer. Claims stay shared, so no stand is made twice.
 """
 from __future__ import annotations
 
@@ -96,10 +99,8 @@ def organizer_sql(col: str = "sku") -> str:
 
 
 def shared_sql(t: str = "orders") -> str:
-    """SQL: this order may go to the shared records — an organizer always, a name stand once it's in a batch
-    (or already there)."""
-    return (f"({organizer_sql(t + '.sku')} OR {t}.state IN ('in_batch','bundled','printed') "
-            f"OR COALESCE({t}.in_remote,0)=1)")
+    """SQL: this order may go to the shared records — every order since 0.43.4 (name stands too, at once)."""
+    return "(1=1)"
 
 
 def stand_job(name: str, product: "Product", st) -> dict:

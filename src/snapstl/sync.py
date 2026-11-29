@@ -331,7 +331,9 @@ EXCEPTION WHEN others THEN  -- never block the sync: the stamps are only compare
   RAISE WARNING 'SnapSTL: status stamps not rewritten: %', SQLERRM;
 END $$;
 """
-SCHEMA_VERSION = 3  # of the shared records; a newer one makes older apps stop syncing (update them)
+SCHEMA_VERSION = 4  # of the shared records; a newer one makes older apps stop syncing (update them)
+# 4 (0.43.4): ready name stands (GTA, Harry Potter, Barbie) are shared at once — a computer before 0.29 would take
+# one for an organizer, so every computer must be updated before it syncs again
 # 2 (0.23): order flow + logistics fields, order_notes, usage_counts: older SnapSTLs must not write
 # 3 (0.24): Print → Verify (check fields, staff, print_checks): an older SnapSTL would move orders to
 #           Printed – pack it without a check
@@ -753,8 +755,7 @@ def _push(rc) -> int:
             con.execute("INSERT OR REPLACE INTO sync_state(key, value) VALUES (?, '1')", (VIEW_SENT,))
         con.execute("INSERT OR IGNORE INTO sync_outbox(order_id, queued_at) SELECT order_id, ? FROM orders "
                     f"WHERE COALESCE(in_remote,0)=0 AND {products.shared_sql()}", (db.now(),))
-        # a name stand reaches the shared records only once it's in a batch (a computer before 0.29 would take a
-        # ready one for an organizer)
+        # (before 0.43.4 a name stand waited until it was in a batch; shared_sql now takes every order)
         con.execute("DELETE FROM sync_outbox WHERE order_id IN (SELECT order_id FROM orders "
                     f"WHERE NOT {products.shared_sql()})")
         queued = db.rows(con, "SELECT o.*, q.queued_at FROM sync_outbox q JOIN orders o USING(order_id) "

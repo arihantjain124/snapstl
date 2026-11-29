@@ -1091,7 +1091,8 @@ async def care_setup():
 
 @app.post("/api/today/start")
 async def today_start(req: Request):
-    """The board's button: {batch_id, file, printer_id, split?: [n, rest], bed_clear?}."""
+    """The board's button: {batch_id, file, printer_id, split?: [n, rest], bed_clear?, tray, tray2?} — 0.43.4: the
+    filament slot(s) a person chose."""
     from . import today
 
     global _BOARD
@@ -1100,8 +1101,11 @@ async def today_start(req: Request):
     try:
         prs = await run_in_threadpool(farm.printers)
         farm.describe_roles(prs, farm.load_config())
+        tray = None if b.get("tray") in (None, "") else int(b["tray"])
+        tray2 = None if b.get("tray2") in (None, "") else int(b["tray2"])
         out = await run_in_threadpool(today.start, prs, int(b["batch_id"]), str(b.get("file", "")),
-                                      int(b.get("printer_id") or 0), b.get("split"), bool(b.get("bed_clear")))
+                                      int(b.get("printer_id") or 0), b.get("split"), bool(b.get("bed_clear")),
+                                      tray, tray2)
     except makeit.BedNotClear as e:
         raise HTTPException(428, str(e)) from e
     except (farm.FarmError, extras.ExtraError) as e:

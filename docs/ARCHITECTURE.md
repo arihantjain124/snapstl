@@ -866,6 +866,12 @@ bases: the most bases per hour once the idle time after it is counted (ends whil
 else the hours until the shift starts). Hours are rough, per piece (`per_piece`: median of print time ÷ pieces over
 30 days, per kind and printer model; `DEFAULT_H` with fewer than 5 prints) — Print's estimate uses them too
 (`per_piece` in `/api/makeit`). A bigger plate is split on Start (`today.start` → `extras.divide` → Start print);
+**Start always asks which filament slot (0.43.4, owner):** each task carries `need` / `need2` (a name stand's letter
+colour) and `trays` / `trays2` (`farm.tray_choices`: the printer's loaded slots, best fit first, `match` 2 same colour
+/ 1 close / 0 other); the card lists them, a person picks (another colour asks again) and `/api/today/start` sends
+`tray` / `tray2` to Start print — `today.start` refuses without them when the printer reports its filament. The
+printer is still suggested by the best fit (`makeit.choose`), also when no free printer has the colour (owner: ask
+on Start). Print's own Start print is unchanged.
 nothing is split while the bed is not confirmed clear. Letters printers take a 1-base plate in the day only when no
 letters wait, a full base plate from the night round on. `NightPrep` (thread; `SNAPSTL_NO_NIGHTPREP`) merges base
 plates (extras.base_suggestions, 3 bases only) from 2 h before the shift ends until there is a 3-base plate per
@@ -988,10 +994,11 @@ the SnapSTL Helper only operates ShopDeck's Process Orders page in the person's 
   make per product); Organizer is the default; stand rows show the product, both colours and their size.
 * **Batches (0.30):** one product per batch (Create batch refuses a mix; Make next batch takes `product`,
   default organizer). Spare pieces, returned pieces and Stats stay within the organizer / the same product.
-* **Shared records:** a stand order is sent only once it's in a batch (`products.shared_sql`): a computer
-  before 0.29 would take a *ready* one for an organizer; batched ones are claimed like any order. Records of a
-  SKU this version doesn't know are ignored (`sync.merge`). All computers must run 0.29+ before stands are
-  batched.
+* **Shared records:** since 0.43.4 every stand order is sent at once, ready too (`products.shared_sql` takes every
+  order; before, only once it was in a batch, so the other computers never saw ready GTA / Harry Potter / Barbie
+  orders). `SCHEMA_VERSION` 4: a computer not updated stops syncing and asks to be updated (Settings → Updates)
+  instead of taking a ready stand for an organizer (computers before 0.29). Batched ones are claimed like any
+  order. Records of a SKU this version doesn't know are ignored (`sync.merge`).
 * **Downloads (0.30):** a stand download's `model_json` = `{_kind: "stand", _design, _product, _url, _fields}`
   (`products.stand_job`: text input, font size, letter spacing, back thickness = thickness − letter
   protrusion, letter protrusion, brim offset, flat bottom cut 0.5, place in printing position, GTA's Use Font

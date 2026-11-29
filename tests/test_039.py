@@ -37,7 +37,8 @@ def test_best_size(hm, per, want):
 def _printer(pid, name, role="bases", model="P1S", state="FINISH", connected=True, rem=None, clear=False):
     return {"id": pid, "name": name, "role": role, "model": model, "active": True,
             "status": {"connected": connected, "state": state, "remaining_time": rem, "awaiting_plate_clear": clear},
-            "spools": [{"tray": 0, "color": "Pink", "hex": "#F5A9B8"}]}
+            "spools": [{"tray": 0, "slot": "A1", "color": "pink", "hex": "#F5A9B8"},
+                       {"tray": 1, "slot": "A2", "color": "white", "hex": "#FFFFFF"}]}
 
 
 def _row(bid, file, kind, names, colors=None):
@@ -63,6 +64,11 @@ def test_board_gives_free_printers_a_plate_sized_to_the_shift(client, monkeypatc
     assert t["X6"]["kind"] == "names" and t["X6"]["bed"] == "check"      # Letters printer: letters in the day
     assert t["X4"]["kind"] == "bases" and t["X4"]["n"] == 2 and t["X4"]["split"] == [2, 1]
     assert not t["X4"]["night"] and t["X4"]["file"] == "B1.3mf"
+    # 0.43.4: each task carries the colour(s) needed and the printer's slots, best fit first (Start asks)
+    assert t["X6"]["need"] == "pink" and t["X6"]["need2"] is None and t["X6"]["trays2"] is None
+    assert [(x["slot"], x["match"]) for x in t["X6"]["trays"]] == [("A1", 2), ("A2", 0)]
+    assert t["X4"]["need"] == "white" and t["X4"]["trays"][0]["slot"] == "A2"
+    assert t["X1"]["need2"] == "" and len(t["X1"]["trays2"]) == 2  # a name stand: the letters' slot too
     st = {x["printer"]: x["state"] for x in b["printing"]}
     assert st["A1"] == "printing" and st["X2"] == "offline" and b["verify"] == 2 and b["phase"] == "day"
     # the night round: the letters printer gets a base plate, every plate is a night plate
@@ -82,13 +88,15 @@ def test_start_splits_then_starts(monkeypatch):
     monkeypatch.setattr(makeit, "bed_state", lambda pr: "check")
     monkeypatch.setattr(extras, "divide", lambda bid, f, sizes, staff="": calls.append(("divide", f, sizes))
                         or {"files": ["Split/a.3mf", "Split/b.3mf"]})
-    monkeypatch.setattr(makeit, "start_print", lambda bid, f, pid, opts, prs, bed_clear=False:
-                        calls.append(("start", f, pid, bed_clear)) or {"job_id": 1, "started": True})
+    monkeypatch.setattr(makeit, "start_print", lambda bid, f, pid, opts, prs, bed_clear=False, tray=None, tray2=None:
+                        calls.append(("start", f, pid, bed_clear, tray)) or {"job_id": 1, "started": True})
+    with pytest.raises(farm.FarmError, match="filament slot"):
+        today.start([p], 1, "B1.3mf", 7, [2, 1], bed_clear=True)  # 0.43.4: a person always picks the slot
     with pytest.raises(makeit.BedNotClear):
-        today.start([p], 1, "B1.3mf", 7, [2, 1])
+        today.start([p], 1, "B1.3mf", 7, [2, 1], tray=0)
     assert calls == []  # nothing split while the bed isn't confirmed clear
-    out = today.start([p], 1, "B1.3mf", 7, [2, 1], bed_clear=True)
-    assert calls == [("divide", "B1.3mf", [2, 1]), ("start", "Split/a.3mf", 7, True)] and out["file"] == "Split/a.3mf"
+    out = today.start([p], 1, "B1.3mf", 7, [2, 1], bed_clear=True, tray=0)
+    assert calls == [("divide", "B1.3mf", [2, 1]), ("start", "Split/a.3mf", 7, True, 0)] and out["file"] == "Split/a.3mf"
 
 
 def test_night_prep_merges_once_a_day(monkeypatch):

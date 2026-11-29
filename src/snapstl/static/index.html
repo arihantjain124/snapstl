@@ -222,7 +222,7 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
 .pdtable select{min-width:120px;padding:3px 6px}.pdtable td{vertical-align:middle}
 @media (max-width:800px){.app{grid-template-columns:minmax(0,1fr)}nav#tabs{flex-wrap:wrap}.hint code,.callout code{word-break:break-all}.toolbar{flex-wrap:wrap}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px}
   nav#tabs{flex-direction:row}nav#tabs button{width:auto;padding:6px 9px}.side .foot{margin:0;flex-direction:row;flex-wrap:wrap}.health{flex-direction:row;flex-wrap:wrap;border:0;padding:0}.bar{display:none}}
-.tdtask{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;flex-wrap:wrap}.tdtask .pn{font-size:22px;font-weight:700;min-width:110px}.tdtask .what{flex:1;min-width:240px;font-size:15px;line-height:1.5}.tdtask .go{font-size:16px;padding:10px 18px}.tdtask.night{border-color:var(--accent);background:var(--infobg)}.tdtask .step{display:inline-block;background:var(--chip);border-radius:8px;padding:1px 8px;margin-right:6px;font-size:13px}.tdgrid{display:flex;gap:12px;flex-wrap:wrap}.tdgrid .tdbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:220px;flex:1}.tdgrid .tdbox b{font-size:26px;display:block}.tdphase{font-size:15px;margin:6px 0 0}.tdcare{border:1px dashed var(--warn);background:var(--warnbg);border-radius:10px;padding:8px 10px;margin:6px 0}.tdcare li{margin:3px 0}.tdtask.fail{border-color:var(--err)}.tdreasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tdslot{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font-size:13px;white-space:nowrap}.tdslot.now{background:var(--chip)}.tdslot.night{border-color:var(--accent);background:var(--infobg)}.tdreasons button{font-size:14px;padding:8px 12px}.seg button.on{background:var(--accent);color:#fff}
+.tdtask{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;flex-wrap:wrap}.tdtask .pn{font-size:22px;font-weight:700;min-width:110px}.tdtask .what{flex:1;min-width:240px;font-size:15px;line-height:1.5}.tdtask .go{font-size:16px;padding:10px 18px}.tdtask.night{border-color:var(--accent);background:var(--infobg)}.tdtask .step{display:inline-block;background:var(--chip);border-radius:8px;padding:1px 8px;margin-right:6px;font-size:13px}.tdgrid{display:flex;gap:12px;flex-wrap:wrap}.tdgrid .tdbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:220px;flex:1}.tdgrid .tdbox b{font-size:26px;display:block}.tdphase{font-size:15px;margin:6px 0 0}.tdcare{border:1px dashed var(--warn);background:var(--warnbg);border-radius:10px;padding:8px 10px;margin:6px 0}.tdcare li{margin:3px 0}.tdtask.fail{border-color:var(--err)}.tdreasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tdslot{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font-size:13px;white-space:nowrap}.tdslot.now{background:var(--chip)}.tdslot.night{border-color:var(--accent);background:var(--infobg)}.tdreasons button{font-size:14px;padding:8px 12px}.tdpick{flex-basis:100%;border:1px solid var(--accent);border-radius:10px;padding:8px 10px;margin:8px 0 2px;background:var(--infobg)}.tdslots{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.tdslots button{font-size:14px;padding:8px 10px;display:flex;align-items:center;gap:6px}.tdslots button.on{outline:3px solid var(--accent)}.tdslots .sw{width:18px;height:18px;border-radius:50%;border:1px solid var(--line);display:inline-block}.seg button.on{background:var(--accent);color:#fff}
 .mkplan{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.mkplan table td{vertical-align:top}.rtag{font-size:11px;padding:1px 6px;border-radius:8px;background:var(--chip);margin-left:4px}.rtag.letters{background:var(--infobg);color:var(--accent)}.rtag.bases{background:var(--okbg);color:var(--ok)}.rtag.flex{background:var(--warnbg);color:var(--warn)}
 .ask{color:var(--warn);font-size:12px;font-weight:600;margin-top:3px;max-width:240px}tr.asking td{background:var(--warnbg)}
 .adhoc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.adhocrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.adhocrow label{display:flex;flex-direction:column;gap:4px;font-size:12px;min-width:0;flex:1 1 140px;margin:0}.adhocrow label.grow{flex:2 1 200px}.adhocrow input{width:100%;box-sizing:border-box}
@@ -2432,7 +2432,11 @@ const TD={en:{title:"Today's work",refresh:'Refresh',now:'Do now',other:'Other w
   mergel:'— merge the letters: {names}',mergeb:'Make a night plate (3 bases): {names}',merge:'Merge',mergeok:'Merged: {names}',
   mergeconfirm:'Merge these plates onto one?\n\n{names}\n\nSame size, no scaling. Split back on Print undoes it before printing.',
   splitconfirm:'{p}: split {n} off the {of}-base plate and start it? The other {r} go on their own plate for the next printer.',
-  sl_printing:'printing',sl_bases:'{n} bases',sl_names:'letters',sl_stands:'name stand',sl_night:'night'}};
+  sl_printing:'printing',sl_bases:'{n} bases',sl_names:'letters',sl_stands:'name stand',sl_night:'night',
+  pickh:'Which filament slot on {p}? The plate needs {c}.',pickh2:'Letters: {c}',pickgo:'Print on {p}',cancel:'Cancel',
+  exact:'same colour',close:'close',othercol:'other colour',left:'{n}% left',nofil:'{p} reports no filament — check what is loaded, then print.',
+  pickfirst:'Choose a slot first',pickfirst2:'Choose the letters slot too',
+  wrongcol:'{slot} has {have}, but the plate needs {need}. Print it in {have}?'}};
 const TDL='en';
 let TDB=null,TDTIMER=null;
 const tdT=(k,v={})=>{let s=k.split('.').reduce((o,x)=>o&&o[x],TD[TDL])??k;for(const[a,b]of Object.entries(v))s=s.replaceAll('{'+a+'}',b);return s};
@@ -2460,27 +2464,48 @@ function renderToday(){const b=TDB;if(!b)return;
   else if(!b.tasks.length){const nx=b.printing.find(x=>x.ends_at&&x.ends_at===b.next_end);
     $('tdtasks').innerHTML=`<p style="font-size:16px">${tdT('none')} ${nx?tdT('nextfree',{p:esc(nx.printer),t:tdClock(nx.ends_at)}):''}</p><p class="hint">${tdT('meanwhile')}</p>`}
   else $('tdtasks').innerHTML=b.tasks.map((t,i)=>{const kind=t.kind==='names'?tdT('letters'):t.kind==='stands'?tdT('stands'):`${t.n} ${tdT('bases')}`;
-    const col=t.kind==='names'&&t.colors.length?` <span class="step">${esc(t.colors[0])}</span>`:'';
+    const col=t.need?` <span class="step">${esc(t.need)}${t.need2?' + '+esc(t.need2):''}</span>`:'';
     return `<div class="tdtask ${t.night?'night':''}"><span class="pn">${esc(t.printer)}</span><div class="what">
       ${t.bed==='check'?`<div><span class="step">1</span>${tdT('clear')}</div>`:''}${care[t.printer_id]?careBox(care[t.printer_id],false):''}
       <div><span class="step">${t.bed==='check'?2:1}</span>${t.bed==='check'?tdT('put')+': ':''}<b>${kind}</b>${col} — ${esc(t.names.join(', '))}${t.fix?` <span class="pill warn">${tdT('fix')}</span>`:''}${t.express?` <span class="pill err">${tdT('express')}</span>`:''}</div>
       <div class="hint">~${t.hours} ${tdT('hours')} · ${tdT('ends')} ~${tdClock(t.ends_at)}${t.night?` · <b>${tdT('nightplate')}</b>`:''}${t.split?' · '+tdT('split',{n:t.split[0],of:t.split[0]+t.split[1]}):''}</div></div>
-      <button class="primary go" data-tdgo="${i}">${tdT('start')}</button></div>`}).join('')+careOnly;
-  document.querySelectorAll('[data-tdgo]').forEach(x=>x.onclick=()=>tdStart(+x.dataset.tdgo,x));
+      ${TDPICK&&TDPICK.key===tdKey(t)?tdPick(t,i):`<button class="primary go" data-tdgo="${i}">${tdT('start')}</button>`}</div>`}).join('')+careOnly;
+  document.querySelectorAll('[data-tdgo]').forEach(x=>x.onclick=()=>{TDPICK={key:tdKey(TDB.tasks[+x.dataset.tdgo]),tray:null,tray2:null};renderToday()});
+  document.querySelectorAll('[data-tdtray]').forEach(x=>x.onclick=()=>{const k=x.dataset.w==='2'?'tray2':'tray';TDPICK[k]=+x.dataset.tdtray;
+    if(k==='tray'&&TDPICK.tray2===TDPICK.tray)TDPICK.tray2=null;renderToday()});
+  document.querySelectorAll('[data-tdcancel]').forEach(x=>x.onclick=()=>{TDPICK=null;renderToday()});
+  document.querySelectorAll('[data-tdok]').forEach(x=>x.onclick=()=>tdPickGo(+x.dataset.tdok,x));
   document.querySelectorAll('[data-tdcare]').forEach(x=>x.onclick=()=>tdCare(+x.dataset.tdcare,x));
   $('tdother').innerHTML=`<div class="tdbox"><span class="hint">${tdT('verifyh')}</span><b>${b.verify}</b><button class="small" id="tdgover">${tdT('verify')}</button></div>
     <div class="tdbox"><span class="hint">${tdT('labelsh')}</span><b>${b.to_pack}</b><button class="small" id="tdgolab">${tdT('labels')}</button></div>`;
   $('tdgover').onclick=()=>{show('makeit');mkShow('verify')};$('tdgolab').onclick=()=>{show('makeit');mkShow('completed')};
   $('tdnext').innerHTML=b.printing.map(x=>`<tr><td><b>${esc(x.printer)}</b></td><td>${x.state==='printing'?`${tdT('printing')}${x.progress!=null?` ${Math.round(x.progress)}%`:''}`:x.state==='idle'?(x.bed==='check'?`<span class="pill warn">${tdT('bedcheck')}</span>`:tdT('idle')):x.state==='offline'?`<span class="pill err">${tdT('offline')}</span>`:tdT('startingp')}</td><td>${x.ends_at?tdClock(x.ends_at)+(x.night?` <span class="hint">· ${tdT('nightend')}</span>`:''):''}</td></tr>`).join('')}
-async function tdStart(i,btn){const t=TDB.tasks[i];if(!t)return;
+// 0.43.4 (owner): Start always asks which filament slot (a name stand: the block's and the letters'), best fit first
+let TDPICK=null;
+const tdKey=t=>t?`${t.printer_id}|${t.batch_id}|${t.file}`:'';
+const tdSw=h=>{const x=(h||'').replace('#','').slice(0,6);return `<span class="sw" style="background:${x?'#'+x:'transparent'}"></span>`};
+function tdSlots(list,w,sel,skip){return `<div class="tdslots">${list.filter(s=>s.tray!==skip).map(s=>`<button data-tdtray="${s.tray}" data-w="${w}" class="${s.tray===sel?'on':''}">${tdSw(s.hex)}<b>${esc(s.slot||'')}</b> ${esc(s.color||s.name||'?')}${s.material?` <span class="hint">${esc(s.material)}</span>`:''}${typeof s.remain==='number'&&s.remain>=0?` <span class="hint">${tdT('left',{n:s.remain})}</span>`:''} <span class="pill ${s.match===2?'ok':s.match===1?'warn':'err'}">${tdT(s.match===2?'exact':s.match===1?'close':'othercol')}</span></button>`).join('')}</div>`}
+function tdPick(t,i){const P=TDPICK;
+  if(!t.trays||!t.trays.length)return `<div class="tdpick"><div>${esc(tdT('nofil',{p:t.printer}))}</div><button class="primary" data-tdok="${i}">${esc(tdT('pickgo',{p:t.printer}))}</button> <button data-tdcancel="1">${tdT('cancel')}</button></div>`;
+  return `<div class="tdpick"><div>${esc(tdT('pickh',{p:t.printer,c:t.need||'?'}))}</div>${tdSlots(t.trays,'1',P.tray)}
+    ${t.trays2?`<div>${esc(tdT('pickh2',{c:t.need2||'?'}))}</div>${tdSlots(t.trays2,'2',P.tray2,P.tray)}`:''}
+    <button class="primary" data-tdok="${i}">${esc(tdT('pickgo',{p:t.printer}))}</button> <button data-tdcancel="1">${tdT('cancel')}</button></div>`}
+async function tdPickGo(i,btn){const t=TDB.tasks[i],P=TDPICK;if(!t||!P)return;
+  if(t.trays&&t.trays.length){
+    if(P.tray==null)return alert(tdT('pickfirst'));
+    if(t.trays2&&P.tray2==null)return alert(tdT('pickfirst2'));
+    for(const[list,id,need]of[[t.trays,P.tray,t.need],[t.trays2||[],P.tray2,t.need2]]){const s=list.find(x=>x.tray===id);
+      if(s&&s.match<2&&!confirm(tdT('wrongcol',{slot:s.slot,have:s.color||s.name||'?',need:need||'?'})))return}}
+  await tdStart(i,btn,P.tray,P.tray2)}
+async function tdStart(i,btn,tray=null,tray2=null){const t=TDB.tasks[i];if(!t)return;
   if(t.bed==='check'&&!confirm(tdT('confirm',{p:t.printer})))return;
   if(t.split&&!confirm(tdT('splitconfirm',{p:t.printer,n:t.split[0],of:t.split[0]+t.split[1],r:t.split[1]})))return;
   btn.disabled=true;btn.textContent=tdT('starting');$('tdmsg').innerHTML='';
-  const body={batch_id:t.batch_id,file:t.file,printer_id:t.printer_id,split:t.split,bed_clear:t.bed==='check'};
+  const body={batch_id:t.batch_id,file:t.file,printer_id:t.printer_id,split:t.split,bed_clear:t.bed==='check',tray,tray2};
   try{await post('/api/today/start',body);$('tdmsg').innerHTML=`<div class="o">${esc(tdT('started',{p:t.printer}))}</div>`}
   catch(e){if(/finished print on its bed/.test(e.message)&&confirm(tdT('confirm',{p:t.printer}))){try{await post('/api/today/start',{...body,bed_clear:true});$('tdmsg').innerHTML=`<div class="o">${esc(tdT('started',{p:t.printer}))}</div>`}catch(e2){$('tdmsg').innerHTML=`<div class="e">${esc(e2.message)}</div>`}}
     else $('tdmsg').innerHTML=`<div class="e">${esc(e.message)}</div>`}
-  loadToday()}
+  TDPICK=null;loadToday()}
 $('tdrefresh').onclick=loadToday;
 // 0.43: the day plan per printer, and plates to get ready (Make next batch, merges) — each with a confirmation
 function tdPlan(b){const P=b.plan;if(!P){$('tdplan').innerHTML='';return}
