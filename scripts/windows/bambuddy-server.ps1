@@ -5,7 +5,8 @@
 #   * the OctoEverywhere Plugin Manager (Microsoft Store) for remote access to Bambuddy; its plugins run in Docker
 #
 # In PowerShell opened with "Run as administrator":
-#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/arihantjain124/snapstl/main/scripts/windows/bambuddy-server.ps1 | iex"
+#   powershell -ExecutionPolicy Bypass -File $HOME\SnapSTL-app\scripts\windows\bambuddy-server.ps1
+#   (from a copy of the repository: it's private since 0.44.3, so the old one-line download no longer works)
 #
 # Run it again any time: it only applies settings (Bambuddy's slicer settings, firewall) and installs or
 # downloads nothing that's already there. Choices are remembered in C:\ProgramData\SnapSTL-Bambuddy\setup.json.
@@ -19,7 +20,7 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest is very slow with the progress bar
 
 function Invoke-BambuddyServerSetup {
-  $Raw = "https://raw.githubusercontent.com/arihantjain124/snapstl/main"
+  $Raw = "https://raw.githubusercontent.com/snapmagicians/3DFactory/main"  # private: used only without a local copy
   $Dir = Join-Path $env:ProgramData "SnapSTL-Bambuddy"
   $SetupFile = Join-Path $Dir "setup.json"
   $Port = 8000   # Bambuddy's Windows installer always uses 8000

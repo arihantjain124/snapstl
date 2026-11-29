@@ -122,7 +122,7 @@ keep the docs true, and commit. Don't rewrite or replace working parts.
 
 **Privacy**
 - Customer name/phone/address live only in the local database and the owner's shared order records
-  (Supabase, Mumbai). Never send them anywhere else, log them, or put them in git. **The repository is public:** every secret — license passwords, the Supabase connection string (`config.py`, `shared-records.json`, mode 600), the portal password — is entered in the app's Settings and stays in the app folder; never add a secrets file to the repo or ask users to edit one. License passwords live only in `settings.json` (per model) — never in model folders
+  (Supabase, Mumbai). Never send them anywhere else, log them, or put them in git. **Treat the repository as public** (private since 0.44.3, snapmagicians/3DFactory; its history up to then is public in arihantjain124/snapstl): every secret — license passwords, the Supabase connection string (`config.py`, `shared-records.json`, mode 600), the portal password — is entered in the app's Settings and stays in the app folder; never add a secrets file to the repo or ask users to edit one. License passwords live only in `settings.json` (per model) — never in model folders
   (`info.json`), logs, reports or git. The helper's `check` carries only booleans/"sent" — never the password.
 - SnapSTL's Bambuddy API key lives only in `farm.json` (mode 600) and is never sent to the UI; SnapSTL
   never handles printer access codes. Plate files go only to this
@@ -242,7 +242,7 @@ git switch main && git merge --no-ff change/<short-name> && git branch -d change
     and Orders tabs. Change it in the same commit as code that changes any of them.
   - Mark open questions **Open** and resolve them in a later entry when the owner answers. Never
     assume a status meaning the owner hasn't confirmed: ask.
-  - The repository is public: counts, column and status names only, never customer names, phones,
+  - Treat the repository as public (its history is): counts, column and status names only, never customer names, phones,
     addresses or order IDs.
 
 Orders pagination includes a Page selector to jump directly to any page. Logistics uses the same control. Logistics hosting is available on both Mac and Windows; Settings reports whether port 8002 is actually listening. Allow incoming connections in the host firewall for LAN access. The UTF-8 interface is decoded explicitly on Windows.

@@ -1,11 +1,12 @@
 #!/bin/zsh
-# Installs (or updates) SnapSTL on this Mac in one go. In Terminal:
-#   curl -fsSL https://raw.githubusercontent.com/arihantjain124/snapstl/main/scripts/install-mac.sh | zsh
-# Puts SnapSTL in ~/SnapSTL-app (a copy of the public repository, so the app can update itself),
+# Installs (or updates) SnapSTL on this Mac in one go. The repository is private (0.44.3): sign in to GitHub
+# first (README → Install), then in Terminal:
+#   git clone https://github.com/snapmagicians/3DFactory.git ~/SnapSTL-app && zsh ~/SnapSTL-app/scripts/install-mac.sh
+# Puts SnapSTL in ~/SnapSTL-app (a copy of the repository, so the app can update itself),
 # installs the background service and ~/Applications/SnapSTL.app, then opens the app.
 # Your orders, settings and downloads live elsewhere and are never touched.
 set -euo pipefail
-REPO="https://github.com/arihantjain124/snapstl.git"
+REPO="https://github.com/snapmagicians/3DFactory.git"
 DIR="$HOME/SnapSTL-app"
 
 if ! xcode-select -p >/dev/null 2>&1; then
@@ -15,6 +16,9 @@ if ! xcode-select -p >/dev/null 2>&1; then
   exit 1
 fi
 
+if [ -d "$DIR/.git" ] && git -C "$DIR" remote get-url origin 2>/dev/null | grep -qi "arihantjain124/snapstl"; then
+  git -C "$DIR" remote set-url origin "$REPO"  # 0.44.3: the repository moved
+fi
 if [ -d "$DIR/.git" ]; then
   echo "Updating SnapSTL in $DIR…"
   git -C "$DIR" pull --ff-only --quiet

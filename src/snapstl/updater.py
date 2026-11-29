@@ -1,7 +1,11 @@
 """Updating SnapSTL from its git repository (Settings → Updates, or scripts/update.sh).
 
-The project folder is a git clone of the public SnapSTL repository. Updating follows a branch
-from origin, runs `uv sync`, and restarts the service. Customer data is never in the folder
+The project folder is a git clone of the SnapSTL repository. Updating follows a branch
+from origin, runs `uv sync`, and restarts the service.
+
+0.44.3 (owner, 2026-11-30): the repository moved from arihantjain124/snapstl (public) to the owner's own
+snapmagicians/3DFactory (private). A copy still following the old one switches by itself on its next check
+(`_move_origin`); it then needs a GitHub sign-in that can read the new one (README → Updates). Customer data is never in the folder
 (it lives in the app data folder and ~/SnapSTL), so pulling can't touch it.
 
 Refuses to update when files in the folder were edited by hand (a pull could clash) or while a
@@ -20,9 +24,31 @@ from .config import ROOT  # the SnapSTL folder
 _APPLY_LOCK = Lock()
 
 
+REPO_URL = "https://github.com/snapmagicians/3DFactory.git"  # 0.44.3: where SnapSTL lives now (private)
+OLD_REPOS = ("arihantjain124/snapstl",)                        # copies of these switch to REPO_URL by themselves
+SIGN_IN = ("This computer needs a GitHub sign-in that can read snapmagicians/3DFactory (the SnapSTL repository is "
+           "private since 0.44.3) — see README → Updates → Signing in to GitHub")
+_AUTH_WORDS = ("could not read username", "authentication failed", "repository not found", "terminal prompts disabled",
+               "permission denied", "403")
+
+
 def _git(*args: str, timeout: float = 60) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=timeout,
+    # no password prompt: nobody sees one from the background service — a missing sign-in fails at once
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=timeout, env=env,
                           creationflags=0x08000000 if os.name == "nt" else 0)  # no console window on Windows
+
+
+def _move_origin() -> bool:
+    """A copy still following the old repository follows the new one from now on (0.44.3). True if it moved."""
+    cur = _git("remote", "get-url", "origin").stdout.strip()
+    if cur and any(o in cur.lower() for o in OLD_REPOS):
+        return _git("remote", "set-url", "origin", REPO_URL).returncode == 0
+    return False
+
+
+def _needs_sign_in(stderr: str) -> bool:
+    return any(w in (stderr or "").lower() for w in _AUTH_WORDS)
 
 
 def uv_path() -> str | None:
@@ -71,7 +97,7 @@ def check(fetch: bool = True) -> dict:
     """What's waiting on the server: {git, branch, behind, changes[], edited[], error}."""
     if not is_git():
         return {"git": False, "error": "This SnapSTL folder isn't set up with git yet — see README → Install"}
-    res: dict = {"git": True, "error": ""}
+    res: dict = {"git": True, "error": "", "moved": _move_origin()}
     if _git("remote", "get-url", "origin").returncode != 0:
         res["error"] = "No repository is connected to this folder yet — see README → Install"
     elif fetch:
@@ -79,7 +105,8 @@ def check(fetch: bool = True) -> dict:
         if f.returncode != 0:
             lines = f.stderr.strip().splitlines() or ["unknown error"]
             why = next((x for x in lines if x.startswith(("fatal:", "ERROR:", "ssh:"))), lines[0])
-            res["error"] = "Couldn't reach the SnapSTL repository (" + why.removeprefix("fatal: ") + ")"
+            res["error"] = (SIGN_IN if _needs_sign_in(f.stderr) else
+                            "Couldn't reach the SnapSTL repository (" + why.removeprefix("fatal: ") + ")")
     res["branch"] = _git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     res["branches"] = _branches()
     res["current"] = _git("log", "-1", "--format=%h %s").stdout.strip()
@@ -116,6 +143,7 @@ def _apply(branch: str | None) -> dict:
     if edited:
         raise RuntimeError("Files in the SnapSTL folder were changed by hand, so it can't update safely: "
                            + ", ".join(edited[:5]))
+    _move_origin()
     before = head()
     current_branch = _git("branch", "--show-current").stdout.strip()
     switched = branch is not None and branch != current_branch
@@ -124,7 +152,8 @@ def _apply(branch: str | None) -> dict:
     else:
         fetched = _fetch()
         if fetched.returncode:
-            raise RuntimeError("Couldn't refresh branches from the SnapSTL repository")
+            raise RuntimeError(SIGN_IN if _needs_sign_in(fetched.stderr) else
+                               "Couldn't refresh branches from the SnapSTL repository")
         if branch.startswith("-") or branch not in _branches():
             raise RuntimeError("Choose a branch published in the SnapSTL repository")
         target = f"refs/remotes/origin/{branch}"
@@ -138,6 +167,8 @@ def _apply(branch: str | None) -> dict:
         else:
             p = _git("merge", "--ff-only", "--quiet", "--no-overwrite-ignore", target)
     if p.returncode != 0:
+        if _needs_sign_in(p.stderr):
+            raise RuntimeError(SIGN_IN)
         raise RuntimeError("Update failed: " + (p.stderr.strip().splitlines() or ["git pull failed"])[-1])
     after = head()
     if after != before and os.name == "nt":

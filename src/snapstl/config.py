@@ -2,7 +2,7 @@
 
 The shared order records' connection string holds the Supabase database password, so it is kept
 only on this computer: `shared-records.json` in the app folder, readable by this user only. It is
-never shown back in full, never logged and never in git (the repository is public).
+never shown back in full, never logged and never in git (treat the repository as public).
 
 For tests and development an environment variable overrides it:
   SNAPSTL_DATABASE_URL   connection string ("" = no shared records)

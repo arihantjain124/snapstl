@@ -29,6 +29,9 @@ release with the owner's requests and choices), `README.md` (what each page does
   "The Print page on every computer").
 - Shipped in **0.44.1** — Print label from any computer, with a shared claim per parcel so two computers never
   print the same parcel's label (`labelclaim.py`).
+- **0.44.3** — the repository moved to **snapmagicians/3DFactory** (private); every computer switches by
+  itself on its next Settings → Updates and then needs a GitHub sign-in once (README → Updates → Signing in to
+  GitHub). The old arihantjain124/snapstl got one last push (the switch) and is no longer used.
 - Shipped in **0.44.2** — Verify from another computer answers first (was 10 s), then FARM-MANAGER publishes
   its page; the checked card is hidden on the asking computer meanwhile.
 - Confirmed on the MacBook (2026-11-30): FARM-MANAGER's Print page shows there, and Verify from there works.
@@ -37,6 +40,9 @@ release with the owner's requests and choices), `README.md` (what each page does
 
 ## Working from another computer (e.g. the MacBook)
 
+0. The repository is **snapmagicians/3DFactory** (private since 0.44.3). Sign in to GitHub on that computer
+   first (README → Updates → Signing in to GitHub). A clone of the old arihantjain124/snapstl must switch:
+   `git remote set-url origin https://github.com/snapmagicians/3DFactory.git`.
 1. `git pull` before starting; work on a branch or straight on `main` as the owner prefers (see
    way-of-working.md), and push to `main` only on the owner's "ship it".
 2. Run the tests (`uv run pytest`); never run a test copy of the app against the live shared records

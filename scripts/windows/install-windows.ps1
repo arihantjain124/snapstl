@@ -1,10 +1,12 @@
-# Installs (or updates) SnapSTL on this Windows PC in one go. In PowerShell:
-#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/arihantjain124/snapstl/main/scripts/windows/install-windows.ps1 | iex"
+# Installs (or updates) SnapSTL on this Windows PC in one go. The repository is private (0.44.3): with Git
+# installed, in PowerShell (a GitHub sign-in window opens the first time):
+#   git clone https://github.com/snapmagicians/3DFactory.git $HOME\SnapSTL-app
+#   powershell -ExecutionPolicy Bypass -File $HOME\SnapSTL-app\scripts\windows\install-windows.ps1
 # Installs Git if it's missing (with winget), puts SnapSTL in %USERPROFILE%\SnapSTL-app (a copy of the
-# public repository, so the app can update itself), sets up the background task and shortcuts, then
+# repository, so the app can update itself), sets up the background task and shortcuts, then
 # opens the app. Your orders, settings and downloads live elsewhere and are never touched.
 $ErrorActionPreference = "Stop"
-$Repo = "https://github.com/arihantjain124/snapstl.git"
+$Repo = "https://github.com/snapmagicians/3DFactory.git"
 $Dir = Join-Path $HOME "SnapSTL-app"
 
 function Refresh-Path {
@@ -23,6 +25,9 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
   }
 }
 
+if ((Test-Path (Join-Path $Dir ".git")) -and ((git -C $Dir remote get-url origin 2>$null) -match "arihantjain124/snapstl")) {
+  git -C $Dir remote set-url origin $Repo  # 0.44.3: the repository moved
+}
 if (Test-Path (Join-Path $Dir ".git")) {
   Write-Host "Updating SnapSTL in $Dir..."
   git -C $Dir pull --ff-only --quiet

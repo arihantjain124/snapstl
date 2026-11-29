@@ -12,11 +12,18 @@
 - The **SnapSTL Helper** (Chrome extension, `helper/`) downloads MakerWorld models and runs ShopDeck label jobs
   in the owner's own Chrome; a person signs in to ShopDeck, the helper never does.
 
+## GitHub
+- The code lives in **snapmagicians/3DFactory** (private) since 2026-11-30 (0.44.3). It began as
+  arihantjain124/snapstl (the owner's brother's account, public), which is left as it is and no longer used.
+- FARM-MANAGER pushes over HTTPS with the snapmagicians sign-in kept by Git Credential Manager (no SSH key).
+- Every other computer needs its own GitHub sign-in that can read the repository (README → Updates → Signing in
+  to GitHub); until then Settings → Updates says so.
+
 ## Shared records (Supabase)
 - Schema `snapstl`; every computer syncs every 60 s (`sync.py`). The connection string is entered in
   Settings → Connections on each computer and never stored in the repo.
 - A newer `meta.schema_version` stops older apps from syncing ("update this computer") — press
-  **Settings → Updates** on each computer after such a release. Version 4 since 0.43.4.
+  **Settings → Updates** on each computer after such a release. Version 5 since 0.44.1.
 - Computers seen in the shared records: FARM-MANAGER and two MacBooks.
 
 ## ShopDeck

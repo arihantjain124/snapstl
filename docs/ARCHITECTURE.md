@@ -167,7 +167,7 @@ Snapstl/
     └── test_sync.py          two simulated computers on a throwaway Postgres (skipped without one)
 ```
 
-Not in git (by design; the repository is public): `.venv/`, any secret, customer reports (`*.xlsx`, `*.csv`), `output/`, ZIPs,
+Not in git (by design; treat the repository as public — private since 0.44.3, history public before): `.venv/`, any secret, customer reports (`*.xlsx`, `*.csv`), `output/`, ZIPs,
 anything in `APP_DIR`.
 
 ---
@@ -712,7 +712,7 @@ snapstl.server:app --port 8320`.
 | 17 | Optional web portal for other computers (off by default, password, Mac-only actions) | staff can use SnapSTL from other computers; the main Mac runs service + helper |
 | 18 | No license password → no download; helper must confirm the password at Generate; every download and build scans for the watermark | watermarked models slipped through when Generate was pressed before the page took the password; a watermark may differ per model, so prevention (password confirmed) comes first and the scan (`watermark.py`) is the backstop |
 | 19 | Per-object Re-download in a batch's Objects list; Rebuild refused while a re-download is pending | fix one bad object without re-fetching the batch, and rebuild only from fresh files |
-| 21 | Updates by git from the public repository (Settings → Updates, helper reloads itself); one-command installers `scripts/install-mac.sh`, `scripts/windows/install-windows.ps1` | sharing zips and reinstalling took too long |
+| 21 | Updates by git from the repository (0.44.3: moved to the private snapmagicians/3DFactory; `updater._move_origin` switches old copies) (Settings → Updates, helper reloads itself); one-command installers `scripts/install-mac.sh`, `scripts/windows/install-windows.ps1` | sharing zips and reinstalling took too long |
 | 22 | Each computer keeps its own local SQLite; Supabase holds only **order records** (batched/bundled/printed/released), add-and-update only, deletes refused by triggers; settings never shared | owner wants to own the order data, keep records for good, and reset a computer without losing them (0.7.0 used Supabase as the live database — replaced) |
 | 23 | Creating a batch claims its orders in the shared records first; unreachable records = no batch | no order may be made twice across computers |
 | 24 | A batch is made entirely on the computer that created it | its models, plates and files live there |

@@ -5,7 +5,8 @@ bottom. Each entry: date, what was asked, what was found, what was decided, and 
 Binding rules still live in `AGENTS.md` and `docs/ARCHITECTURE.md`; this file explains the *why* and
 the open threads between sessions.
 
-**Privacy:** this repository is public. Never write customer names, phones, addresses or order IDs
+**Privacy:** treat this repository as public (private since 0.44.3, but its history up to then is public in
+arihantjain124/snapstl). Never write customer names, phones, addresses or order IDs
 here, only counts, column names and status names.
 
 ---
@@ -872,6 +873,17 @@ English hard — the language help was skipped by the owner).
   offers Make next batch when the plan needs more bases than are ready, letter merges and 3-base night merges, and
   asks before a split. Splits put Express names and clubbed orders first; split leftovers are started next.
 - Breaks (30 + 15 min, no fixed time): not planned — the 15 minutes to take a plate off covers short gaps.
+
+### 2026-11-30: 0.44.3 The repository moves to snapmagicians/3DFactory
+- Owner: the project began on their brother's GitHub account (arihantjain124/snapstl, public); the owner manages it
+  and wants it on their own account, snapmagicians/3DFactory (private), with every push going there.
+- Owner's choices: this computer pushes over HTTPS (it has no SSH key on GitHub; it's signed in as snapmagicians);
+  the other computers switch by themselves through one last push to the old repository (Settings → Updates
+  points them at the new one); the author line in pyproject.toml stays.
+- Built: `updater._move_origin` (a copy following the old repository follows the new one), a clear "needs a GitHub
+  sign-in" message instead of a hang (no password prompt from the service), installers and README pointing at the
+  new repository with sign-in steps (the one-line web installers can't download from a private repository).
+- Every branch of the old repository was copied to the new one; the old one is left as it is.
 
 ### 2026-11-30: 0.44.2 Verify from another computer answers first
 - Owner checked 0.44.0/0.44.1 on the MacBook: the Print page shows FARM-MANAGER's plates, and Verify there works —

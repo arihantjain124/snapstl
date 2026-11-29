@@ -44,10 +44,12 @@ The Bambuddy computer is always a Windows PC (there are no Bambuddy scripts for 
 runs on Mac and Windows computers alike and connects to it over the network.
 
 1. Start menu → type **PowerShell** → right-click **Windows PowerShell** → **Run as administrator**.
-2. Paste this line and press Enter:
+2. The repository is private: get a copy first (see [Signing in to GitHub](#signing-in-to-github); skip the
+   clone if SnapSTL is already installed on this PC), then run the script from it:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/arihantjain124/snapstl/main/scripts/windows/bambuddy-server.ps1 | iex"
+   git clone https://github.com/snapmagicians/3DFactory.git $HOME\SnapSTL-app
+   powershell -ExecutionPolicy Bypass -File $HOME\SnapSTL-app\scripts\windows\bambuddy-server.ps1
    ```
 
 3. **First time only:**
@@ -124,10 +126,11 @@ prompt.
 
 ### Mac
 
-Open **Terminal** (Applications → Utilities), paste this line and press Return:
+Open **Terminal** (Applications → Utilities), paste this line and press Return. The repository is private:
+git asks for a GitHub username and a token the first time (see [Signing in to GitHub](#signing-in-to-github)).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/arihantjain124/snapstl/main/scripts/install-mac.sh | zsh
+git clone https://github.com/snapmagicians/3DFactory.git ~/SnapSTL-app && zsh ~/SnapSTL-app/scripts/install-mac.sh
 ```
 
 - If the Mac asks to install **command-line developer tools**, click **Install**, wait for it to
@@ -143,10 +146,12 @@ one tells the installer your Bambuddy computer's address from [step 0](#0-the-ba
 
 ```powershell
 $env:SNAPSTL_BAMBUDDY_URL="http://192.168.1.50:8000"
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/arihantjain124/snapstl/main/scripts/windows/install-windows.ps1 | iex"
+git clone https://github.com/snapmagicians/3DFactory.git $HOME\SnapSTL-app
+powershell -ExecutionPolicy Bypass -File $HOME\SnapSTL-app\scripts\windows\install-windows.ps1
 ```
 
-- It installs Git first if the PC doesn't have it.
+- Git must be installed first (https://git-scm.com/download/win, default options): the repository is private,
+  and the clone opens a GitHub sign-in window the first time (see [Signing in to GitHub](#signing-in-to-github)).
 - The first install takes a few minutes. When it's done, **SnapSTL** opens. It also has shortcuts in
   the Start menu and on the Desktop.
 - Windows may ask once whether SnapSTL may use the network. Allow it only if other computers will
@@ -421,6 +426,9 @@ print** (with the colours loaded) and beds to clear, and has **Refresh from Bamb
   Since 0.43.4 each card shows the colour the plate needs, and **Start** always asks which filament slot to print
   from (the printer's loaded slots, same colour first; a name stand asks for the block's and the letters' slot);
   picking another colour asks once more.
+- **The repository moved** (0.44.3): SnapSTL lives in **snapmagicians/3DFactory** (private). Every computer
+  switches by itself on its next update check and then needs a GitHub sign-in once — see
+  [Signing in to GitHub](#signing-in-to-github).
 - **Print label from any computer** (0.44.1): Print label on Completed works on every computer with Shipping
   labels turned on (Settings → Logistics: the SnapSTL Helper in its Chrome, ShopDeck signed in, a label printer).
   Before a label starts, the parcel is claimed in the shared records: while another computer is making its
@@ -667,6 +675,21 @@ Use test branches with shared production records only after checking schema and 
 Switching code does not roll back database changes. Test branches skip the in-app Bambuddy update.
 
 Running the install command again also updates SnapSTL.
+
+### Signing in to GitHub
+
+Since 0.44.3 SnapSTL lives in **snapmagicians/3DFactory**, a private repository (it moved from
+arihantjain124/snapstl). Each computer needs a GitHub sign-in that can read it, once; a computer updating from the
+old repository switches to the new one by itself on its next check, and until it can sign in Settings → Updates
+says *This computer needs a GitHub sign-in…*.
+
+- **Windows:** in PowerShell run `git -C $HOME\SnapSTL-app fetch`. A GitHub window opens: sign in as
+  **snapmagicians** (or an account the owner added to the repository). Git for Windows remembers it.
+- **Mac:** on github.com (signed in as snapmagicians) open Settings → Developer settings → Personal access tokens
+  → **Fine-grained tokens** → Generate new token: repository access **Only select repositories → 3DFactory**,
+  permission **Contents: Read-only**. Then in Terminal run `git -C ~/SnapSTL-app fetch`: username
+  **snapmagicians**, password **the token**. The Mac keychain remembers it.
+- Then press **Settings → Updates** again.
 Bambuddy on the Bambuddy computer is updated by running its [step-0](#0-the-bambuddy-computer-print-farm--slicing)
 command there again (to the version this SnapSTL was tested with, `scripts/bambuddy-version.txt`). A
 Bambuddy an older SnapSTL installed next to itself is still updated with SnapSTL.
@@ -778,7 +801,8 @@ SNAPSTL_HOME=/tmp/snapstl-dev SNAPSTL_PORT=8320 uv run uvicorn snapstl.server:ap
 - **Publishing an update:** merge into `main` and push. Every installed SnapSTL then shows **Update
   available**.
 - **Updated with `git pull` by hand?** The running SnapSTL keeps the old code until it restarts; **Settings → Updates** then shows **Restart SnapSTL**. (Versions before 0.22.13 don't have that button: restart once by hand — Mac: `launchctl kickstart -k gui/$(id -u)/local.snapmagicians.snapstl`; Windows PowerShell: `Stop-ScheduledTask SnapSTL; Start-ScheduledTask SnapSTL`, or sign out and in.)
-- **Never commit secrets.** The repository is public: the license passwords, the Supabase connection
+- **Never commit secrets.** Treat the repository as public (private since 0.44.3, but its history up to
+  then is public in arihantjain124/snapstl): the license passwords, the Supabase connection
   string and the portal password are entered in the app and stay on each computer. For tests and
   development, the `SNAPSTL_DATABASE_URL` and `SNAPSTL_COMPUTER_NAME` environment variables override
   the Settings values.

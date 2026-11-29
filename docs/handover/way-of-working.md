@@ -15,7 +15,8 @@
 - Fewer sidebar sections with more done per page; plain staff-facing words (staff have little English).
 
 ## Standing rules
-- **The repo is public:** never put customer names, phones, addresses, order IDs, the ShopDeck app ID or
+- **Treat the repo as public** (it's private since 0.44.3, but its history up to then is public in
+  arihantjain124/snapstl): never put customer names, phones, addresses, order IDs, the ShopDeck app ID or
   tokens, keys, printer IP addresses or anyone's email in code, tests or docs. Tests use made-up names.
 - Don't script the owner's logins (Bambuddy, ShopDeck, GitHub …): prepare files and give exact UI steps.
 - Bambuddy stays the unmodified official release; no Bambu Cloud for slicing (see setup.md).
@@ -25,7 +26,9 @@
   at the shared records or let it pretend to be FARM-MANAGER.
 
 ## Shipping and deploying (on FARM-MANAGER, PowerShell)
-Work happens in a git worktree; ship with `git push origin HEAD:main`. Then in the main folder:
+The repository is **snapmagicians/3DFactory** (private, since 0.44.3; `origin` =
+`https://github.com/snapmagicians/3DFactory.git`, FARM-MANAGER pushes over HTTPS as snapmagicians). Work happens
+in a git worktree; ship with `git push origin HEAD:main`. Then in the main folder:
 
 ```powershell
 Set-Location C:\Users\Admin\SnapSTL-app; git pull --ff-only -q
