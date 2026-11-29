@@ -17,9 +17,11 @@ release with the owner's requests and choices), `README.md` (what each page does
 
 ## Current state (2026-11-30)
 
-- Live on FARM-MANAGER: **0.43.4** (shared records version 4). Other computers must press **Settings →
-  Updates** after each release that raises the shared records' version.
-- Built, waiting for "ship it": **0.44.0** — the Print page (plates To print / Printing / Printed, Verify,
+- Live on FARM-MANAGER: **0.44.0** (shipped 2026-11-30, commit d6232f0; shared records version 4). Other
+  computers must press **Settings → Updates** after each release that raises the shared records' version.
+  After the deploy FARM-MANAGER's Print page was in the shared records and all 2,710 orders had the same Orders
+  tab here and there.
+- Shipped in **0.44.0** — the Print page (plates To print / Printing / Printed, Verify,
   Completed) the same on every computer (published by FARM-MANAGER, view only elsewhere); Verify / Whole plate
   failed / Reprint / problem from any computer, carried out by FARM-MANAGER (no PIN — already gone since 0.36.4);
   the 20 orders whose Orders tab differed between FARM-MANAGER and the shared records (`remote.py`, ARCHITECTURE
