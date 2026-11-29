@@ -19,7 +19,7 @@ as `snapstl`: row level security on, Supabase's API roles get nothing.
 """
 from __future__ import annotations
 
-from . import report
+from . import products, report
 
 S = "shop"
 DROPPED = ("Online Transaction ID", "Refund Transaction ID")  # payment identifiers: left in the xlsx
@@ -92,6 +92,11 @@ def _bridge_sql() -> str:
     rep = [f"{_q(h)}, r.{c}::text" for h, c, _, _ in report.COLUMNS if c != "address_line"]
     half = len(rep) // 2
     parts = ", ".join(rep[:half]), ", ".join(rep[half:])
+    # the name line as the report words it for that product (0.43.2: name stands reach the shared records
+    # unbatched, and their report line says "Write your NAME here.")
+    stands = ", ".join(_q(sku.lower()) for p in products.STANDS for sku in p.skus) or "NULL"
+    label = (f"CASE WHEN lower(coalesce(o.sku, '')) IN ({stands}) THEN 'Write your NAME here.: ' "
+             "ELSE 'Enter Your First Name: ' END")
     return f"""
 CREATE OR REPLACE FUNCTION {S}.bridge(p_id text) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE o record; r record; d jsonb;
@@ -105,7 +110,7 @@ BEGIN
          'Address', coalesce(r.address_line, o.address),
          'Customisation Applied', CASE WHEN coalesce(o.raw_name, '') <> '' THEN 'true' END,
          'Product Customisation', nullif(concat_ws(E'\\n',
-             CASE WHEN coalesce(o.raw_name, '') <> '' THEN 'Enter Your First Name: ' || o.raw_name END,
+             CASE WHEN coalesce(o.raw_name, '') <> '' THEN {label} || o.raw_name END,
              CASE WHEN coalesce(o.raw_color, '') <> '' THEN 'Color: ' || o.raw_color END,
              CASE WHEN coalesce(o.special_request, '') <> '' THEN 'Special Requests: ' || o.special_request END), ''));
   IF r.order_id IS NOT NULL THEN

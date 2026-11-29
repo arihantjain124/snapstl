@@ -823,7 +823,7 @@ BEGIN
          'Address', coalesce(r.address_line, o.address),
          'Customisation Applied', CASE WHEN coalesce(o.raw_name, '') <> '' THEN 'true' END,
          'Product Customisation', nullif(concat_ws(E'\n',
-             CASE WHEN coalesce(o.raw_name, '') <> '' THEN 'Enter Your First Name: ' || o.raw_name END,
+             CASE WHEN coalesce(o.raw_name, '') <> '' THEN CASE WHEN lower(coalesce(o.sku, '')) IN ('magicians_174', 'magicians_156', 'magicians_117') THEN 'Write your NAME here.: ' ELSE 'Enter Your First Name: ' END || o.raw_name END,
              CASE WHEN coalesce(o.raw_color, '') <> '' THEN 'Color: ' || o.raw_color END,
              CASE WHEN coalesce(o.special_request, '') <> '' THEN 'Special Requests: ' || o.special_request END), ''));
   IF r.order_id IS NOT NULL THEN

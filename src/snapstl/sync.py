@@ -519,13 +519,19 @@ def _payload(o: dict) -> dict:
     }
 
 
+def _needs_color(o: dict) -> bool:
+    """Only the organizer's colour comes in the order; a name stand's colours come with the product (0.29)."""
+    return products.of_order(o).kind == "organizer"
+
+
 def _evaluate(local: dict, status: str | None) -> str:
     """Local state for an order nobody is making (released)."""
     from .ingest import to_make
 
     if not to_make(status):  # 0.34: PRINT, AWB EXPIRED, ACCEPTANCE PENDING
         return "not_needed"
-    return "needs_review" if (local.get("review_reason") or not local.get("color")) else "ready"
+    no_color = not local.get("color") and _needs_color(local)
+    return "needs_review" if (local.get("review_reason") or no_color) else "ready"
 
 
 def _review(r: dict) -> tuple[str, str | None]:
@@ -538,7 +544,8 @@ def _review(r: dict) -> tuple[str, str | None]:
         review = None
     if r.get("special_request"):
         review = "; ".join(x for x in [review, f"Special request: {r['special_request']}"] if x)
-    return judge(r.get("name") or "", r.get("color") or "", review, (r.get("source_status") or "").upper())
+    return judge(r.get("name") or "", r.get("color") or "", review, (r.get("source_status") or "").upper(),
+                 _needs_color(r))
 
 
 _VIEW_STATES = ("ready", "needs_review", "skipped")
@@ -593,7 +600,7 @@ def merge(con, r: dict, force: bool = False) -> str | None:
         if state == "released" or stale:
             state, review = _review(r)
             if r.get("app_state") in _VIEW_STATES:  # skipped / approved on another computer
-                v = _view({"color": r.get("color")}, r, r.get("source_status"))
+                v = _view({"color": r.get("color"), "sku": r.get("sku")}, r, r.get("source_status"))
                 state, review = v["state"], v.get("review_reason", r.get("review_reason"))
         local_batch = None
         if mine and r.get("batch_uid") in uids:
@@ -636,7 +643,7 @@ def merge(con, r: dict, force: bool = False) -> str | None:
         color = r.get("color") or L.get("color")
         sets.update(name=r["name"], color=color, name_edited=1, review_reason=None)
         if sets.get("state", L["state"]) in ("ready", "needs_review"):
-            sets["state"] = "ready" if color else "needs_review"
+            sets["state"] = "ready" if color or not _needs_color(L) else "needs_review"
     stale = None
     if force or (not pending and float(r["state_at"]) > float(L.get("state_at") or 0)):
         st = r["state"]

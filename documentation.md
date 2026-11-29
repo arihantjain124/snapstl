@@ -1011,3 +1011,12 @@ English hard — the language help was skipped by the owner).
   products SnapSTL doesn't make (stickers, magnets …) stay out. Claims are unchanged, so no stand is made twice.
 - Every computer must be on 0.30+ (they skip products they don't know); a computer on 0.29 or older would take a
   waiting stand order for an organizer. Made on `change/local-parametric-model` only (owner: not on `main`).
+- Owner: make sure Sync on the computer that has them sends them so they show on every computer. Checked the
+  push (Sync sends every queued order; waiting stand orders not in the records yet are queued) and the live
+  Supabase rules (no SKU check). Fixed what the other computers do with them: the shared-records rules expected
+  a colour on every order, so a pulled stand order would have landed in Check name first ("No colour in the
+  order"); now only the organizer needs one (`sync._needs_color`). `shop.bridge` writes a stand's name line as
+  "Write your NAME here." like the report, not the organizer's "Enter Your First Name".
+- A computer must run this version to file pulled stand orders under New orders – to make; on an older one they
+  show under Check name first. The bridge wording sticks once every computer runs it (each re-applies its own).
+- Tests: `tests/test_0432.py` (no Postgres needed); the shared-records tests (`test_sync.py`) were not run.
