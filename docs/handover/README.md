@@ -17,18 +17,18 @@ release with the owner's requests and choices), `README.md` (what each page does
 
 ## Current state (2026-11-30)
 
-- Live on FARM-MANAGER: **0.44.0** (shipped 2026-11-30, commit d6232f0; shared records version 4). Other
-  computers must press **Settings → Updates** after each release that raises the shared records' version.
-  After the deploy FARM-MANAGER's Print page was in the shared records and all 2,710 orders had the same Orders
-  tab here and there.
+- Live on FARM-MANAGER: **0.44.1** (shipped 2026-11-30, commit 49e56bc; shared records **version 5**). Every
+  other computer stops syncing until **Settings → Updates** is pressed there. After the deploy: label_claims in
+  the shared records, all 11,380 report lines on FARM-MANAGER, sync without errors. (0.44.0, commit d6232f0: the
+  Print page was published and all 2,710 orders had the same Orders tab here and there.)
 - Shipped in **0.44.0** — the Print page (plates To print / Printing / Printed, Verify,
   Completed) the same on every computer (published by FARM-MANAGER, view only elsewhere); Verify / Whole plate
   failed / Reprint / problem from any computer, carried out by FARM-MANAGER (no PIN — already gone since 0.36.4);
   the 20 orders whose Orders tab differed between FARM-MANAGER and the shared records (`remote.py`, ARCHITECTURE
   "The Print page on every computer").
-- Built, waiting for "ship it": **0.44.1** — Print label from any computer, with a shared claim per parcel so
-  two computers never print the same parcel's label (`labelclaim.py`; shared records version 5, so every computer
-  must press Settings → Updates after it ships).
+- Shipped in **0.44.1** — Print label from any computer, with a shared claim per parcel so two computers never
+  print the same parcel's label (`labelclaim.py`).
+- Next: nothing queued. Step 4 (24 printers) waits for the owner's answers.
 - Waiting on the owner: step 4 (24 printers) questions — see [waiting-questions.md](waiting-questions.md).
 
 ## Working from another computer (e.g. the MacBook)
