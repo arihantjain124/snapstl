@@ -873,6 +873,18 @@ English hard — the language help was skipped by the owner).
   asks before a split. Splits put Express names and clubbed orders first; split leftovers are started next.
 - Breaks (30 + 15 min, no fixed time): not planned — the 15 minutes to take a plate off covers short gaps.
 
+### 2026-11-29: 0.43.4 Name stands on every computer; Today's work asks for the filament slot
+- Owner: GTA, Barbie and Harry Potter orders didn't show on the other computers. Found: since 0.29 a stand order
+  was sent to the shared records only once it was in a batch (a computer before 0.29 would take a ready one for an
+  organizer); the shared records held only the stands already made, the ready ones and the name checks stayed on
+  the computer that read the report. Now every order is shared at once; the shared records' version went up to 4,
+  so a computer not updated stops syncing and asks to be updated (owner's choice) instead of taking a stand for an
+  organizer.
+- Owner: Today's work showed Start with a suggested printer but didn't make sure of the colour. Found: Start used
+  the closest loaded slot by itself — another colour when the right one wasn't loaded. Now each card shows the
+  colour needed and Start always asks which slot (same colour first; a name stand: block and letters); another
+  colour asks once more (owner: always choose; still suggest the closest printer; the Print page stays as it is).
+
 ### 2026-11-29: 0.43.3 Download queue: Remove, smarter Retry failed, back of the queue, long names
 - Owner: a 21-letter name from an old, finished batch sat at "Generating" and every other download waited behind
   it. Found: Retry failed had put it back; as the oldest row it was always tried first, each try waited minutes for

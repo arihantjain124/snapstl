@@ -418,6 +418,12 @@ print** (with the colours loaded) and beds to clear, and has **Refresh from Bamb
   letters printers get letters in the day and a base plate at night; X1 gets name stands first. From 20:00 small
   base plates are merged into night plates by themselves; from 21:00 every free printer gets its night plate.
   Below: prints to check, labels to make (opens Print → Completed), and when each printer is free next.
+  Since 0.43.4 each card shows the colour the plate needs, and **Start** always asks which filament slot to print
+  from (the printer's loaded slots, same colour first; a name stand asks for the block's and the letters' slot);
+  picking another colour asks once more.
+- **GTA, Harry Potter and Barbie on every computer** (0.43.4): ready name-stand orders are shared at once (they used
+  to reach the other computers only once batched). Every computer must be updated to 0.43.4: one not updated shows
+  "update this computer" until **Settings → Updates** is pressed there.
 - **MakerWorld busy** (0.43.1, helper 2.7.2): when MakerWorld says "the server is experiencing some issues", the
   helper notices at once (it used to wait 3 minutes), waits a minute, reloads the page and carries on; the name
   doesn't use up its 3 tries, and the queue waits a little longer each time MakerWorld stays busy (up to 10 minutes).

@@ -181,6 +181,10 @@ def build(mk: dict, prs: list[dict], now: float | None = None, sh: dict | None =
     def task(p, r, kind, n=None, split=None, why=""):
         n = n or max(1, _plate_n(r))
         h = hours(pp, kind, str(p.get("model") or ""), n if kind != "names" else 1)
+        # 0.43.4 (owner): Start asks which filament slot every time — the colour(s) needed and the printer's
+        # loaded slots, best fit first (a name stand: block, then letters)
+        plate = {"kind": kind, "colors": r.get("colors") or []}
+        need, need2 = farm.needed_color(plate), farm.needed_color2(plate)
         end = now + h * 3600
         used.add((r["batch_id"], r["file"]))
         tasks.append({"type": "start", "printer_id": p["id"], "printer": p["name"], "role": p.get("role") or "any",
@@ -189,7 +193,9 @@ def build(mk: dict, prs: list[dict], now: float | None = None, sh: dict | None =
                       "split": split, "hours": h, "ends_at": end, "night": end > cut or not staffed(end, sh),
                       "idle_after": 0 if staffed(end, sh) else round((next_staffed(end, sh) - end) / 3600, 1),
                       "product": r.get("product") or "", "express": bool(r.get("express_by")),
-                      "fix": r.get("extra") == "fix", "why": why})
+                      "fix": r.get("extra") == "fix", "why": why,
+                      "need": need, "need2": need2, "trays": farm.tray_choices(need, p),
+                      "trays2": farm.tray_choices(need2 or "", p) if need2 is not None else None})
         del free[p["id"]]
 
     day_letters = ph in ("day", "prep")
@@ -328,12 +334,22 @@ def plan(prs: list[dict], tasks: list[dict], now: float, sh: dict, pp: dict, rea
 
 
 def start(mk_prs: list[dict], batch_id: int, file: str, printer_id: int, split: list[int] | None = None,
-          bed_clear: bool = False) -> dict:
+          bed_clear: bool = False, tray: int | None = None, tray2: int | None = None) -> dict:
     """The board's button: split the plate first when the board said so (`split` = sizes, the first part is
-    printed; extras.divide), then Start print (the bed check included)."""
+    printed; extras.divide), then Start print (the bed check included). 0.43.4: always with the filament slot a
+    person chose (`tray`; a name stand also `tray2` for the letters) when the printer reports its filament."""
     p = next((x for x in mk_prs if x["id"] == int(printer_id)), None)
     if p is None:
         raise farm.FarmError("Choose a printer")
+    if p.get("spools") and tray is None:
+        raise farm.FarmError(f"Choose the filament slot on {p['name']} for this plate")
+    if p.get("spools") and tray2 is None:
+        try:
+            stand = farm.needed_color2(makeit._plate(batch_id, file)[1]) is not None
+        except farm.FarmError:
+            stand = False  # start_print says what's wrong with the plate
+        if stand:
+            raise farm.FarmError(f"Choose the letters' filament slot on {p['name']} too")
     if makeit.bed_state(p) == "check" and not bed_clear:
         raise makeit.BedNotClear(f"{p['name']} may still have a finished print on its bed. Take it off and clean "
                                  "the plate, then confirm.")
@@ -341,7 +357,7 @@ def start(mk_prs: list[dict], batch_id: int, file: str, printer_id: int, split: 
     if split and len(split) >= 2:
         res = extras.divide(batch_id, file, [int(x) for x in split], staff="Today's work")
         file, parts = res["files"][0], res["files"]
-    out = makeit.start_print(batch_id, file, int(printer_id), {}, mk_prs, bed_clear=bed_clear)
+    out = makeit.start_print(batch_id, file, int(printer_id), {}, mk_prs, bed_clear=bed_clear, tray=tray, tray2=tray2)
     return {**out, "file": file, "split": parts}
 
 

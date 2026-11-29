@@ -848,29 +848,29 @@ def test_spare_pieces_reach_every_computer(two):
             rc.execute("DELETE FROM snapstl.spares")
 
 
-def test_name_stand_orders_are_shared_once_batched(two):
-    """A ready stand order stays on this computer (a computer before 0.29 would take it for an organizer);
-    taken into a batch (0.30) it is claimed in the shared records, so no other computer makes it too."""
+def test_name_stand_orders_are_shared_at_once(two):
+    """0.43.4 (owner: GTA / Barbie / Harry Potter didn't show on the other computers): a ready stand order is in the
+    shared records at once (before, only once batched); taken into a batch it is claimed there, so no other
+    computer makes it too."""
     from snapstl import batches as B
 
     from .test_029 import ROWS, report as report_029
 
     pc = two
     data = report_029(ROWS)
-    for name in ("A", "B"):
-        with pc(name):
-            ingest.ingest(data, "r.csv")
-            ok(sync.sync_now())
     with pc("A"):
+        ingest.ingest(data, "r.csv")
+        ok(sync.sync_now())
         assert remote("O1") is not None
-        assert remote("G1") is None and remote("H1") is None
-        with db.tx() as con:
-            assert con.execute("SELECT COUNT(*) FROM sync_outbox").fetchone()[0] == 0
+        assert remote("G1")["sku"] == "Magicians_174" and remote("H1") is not None
+    with pc("B"):  # B never uploaded the report: it sees the stands from the shared records
+        ok(sync.sync_now())
+        assert order("G1") is not None and order("G1")["state"] == "ready"
+    with pc("A"):
         assert B.create_batch(["G1"], Settings())["orders"] == 1
-        assert remote("G1")["state"] == "in_batch" and remote("G1")["sku"] == "Magicians_174"
+        assert remote("G1")["state"] == "in_batch"
     with pc("B"):
         ok(sync.sync_now())
         assert order("G1")["state"] == "in_batch" and order("G1")["batch_computer"] == "PC A"
         with pytest.raises(ValueError):
             B.create_batch(["G1"], Settings())  # already taken on A
-        assert remote("G2") is None

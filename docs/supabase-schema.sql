@@ -927,5 +927,5 @@ BEGIN
 EXCEPTION WHEN others THEN  -- never block the sync: the stamps are only compared, and merge upgrades them too
   RAISE WARNING 'SnapSTL: status stamps not rewritten: %', SQLERRM;
 END $$;
-INSERT INTO snapstl.meta(key, value) VALUES ('schema_version', '3')
+INSERT INTO snapstl.meta(key, value) VALUES ('schema_version', '4')
     ON CONFLICT (key) DO NOTHING;
