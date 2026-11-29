@@ -683,7 +683,8 @@ next to SnapSTL keeps running until you remove it.
 |---|---|
 | **Helper not connected** | Open the MakerWorld tab in Chrome (helper icon → **Open model page**); check the helper is turned on in `chrome://extensions` |
 | Helper says **Complete the MakerWorld security check** | Click the check in that tab |
-| A name shows **Failed** in the Download queue | Read the detail, then **Retry failed** |
+| A name shows **Failed** in the Download queue | Read the detail, then **Retry failed** (0.43.3: only names a batch still needs are tried again, after the others; old leftovers are removed) |
+| One name keeps timing out / is marked **long** in the Download queue | Press **Remove** on it (its batch stops waiting for it and builds without it); shorten the order's name — names over 18 letters go to Check name by themselves (0.43.3) |
 | A model looks wrong | Batches → open the batch → **Objects** → **Re-download**, then **Rebuild plates** |
 | "No license password" | Settings → Product → enter the license password for this model → **Save settings** |
 | "Can't reach the shared records … no batch was created" | Check the internet, then try again |

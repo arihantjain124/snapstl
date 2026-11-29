@@ -934,7 +934,24 @@ def cancel(batch_id: int):
 
 @app.post("/api/downloads/retry")
 def retry_downloads():
-    return {"requeued": B.retry_failed()}
+    """0.43.3: only names a batch still needs go back in the queue (at the back); the rest are removed."""
+    return B.retry_failed()
+
+
+@app.post("/api/downloads/{job_id}/remove")
+async def remove_download(job_id: int, req: Request):
+    """0.43.3: take a waiting / generating / failed name out of the download queue."""
+    try:
+        b = await req.json()
+    except ValueError:
+        b = {}
+    b = b if isinstance(b, dict) else {}
+    try:
+        return B.remove_download(job_id, str(b.get("staff") or "")[:60])
+    except KeyError as e:
+        raise HTTPException(404, "No such download") from e
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
 
 
 # ---------------- SnapSTL Helper (Chrome extension on this computer) ----------------
@@ -1538,7 +1555,8 @@ def downloads():
     with db.tx() as con:
         active = db.rows(con, "SELECT id,name,compartments,state,attempts,error,updated_at,batch_id,watermark,license_check FROM downloads "
                               "WHERE state IN ('claimed','queued','failed') AND computer_id=? "
-                              "ORDER BY CASE state WHEN 'claimed' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END, id LIMIT 500",
+                              "ORDER BY CASE state WHEN 'claimed' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END, "
+                              "COALESCE(requeued_at, created_at, 0), id LIMIT 500",  # 0.43.3: the order they go in
                      computer.ID)
         recent = db.rows(con, "SELECT id,name,compartments,state,attempts,error,updated_at,batch_id,watermark,license_check FROM downloads "
                               "WHERE state='done' AND computer_id=? ORDER BY updated_at DESC LIMIT 30", computer.ID)

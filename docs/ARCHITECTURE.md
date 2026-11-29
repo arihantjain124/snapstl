@@ -464,6 +464,20 @@ Batches **never start, download or build by themselves** — every step is a but
   batch (Remake, logistics remake request, released in the shared records) is written to Activities (kind `orders`).
 * Downloads no active batch needs are cancelled automatically (startup and after each build/cancel) —
   except single-object re-downloads (`model_json._manual`) of a finished batch.
+* **Queue order (0.43.3):** oldest first (`QUEUE_ORDER`: `COALESCE(requeued_at, created_at)`, id). A name that
+  failed (`store_failure`) or got no answer for `CLAIM_TIMEOUT_S` goes to the **back** (`requeued_at` = now); a
+  timed-out claim on its last try (`MAX_ATTEMPTS`) → `failed` (before 0.43.3 it was requeued forever).
+  **Remove** (`remove_download`, `POST /api/downloads/{id}/remove {staff}`) on a queued / claimed / failed name →
+  state `removed` (+ activity); `batch_progress` counts a removed name like a failed one, so its batch stops waiting
+  (Build plates leaves it out, its order goes back to Ready); a late fail / busy / release from the helper doesn't
+  bring it back. **Retry failed** (`retry_failed` → `{requeued, dropped}`) requeues only failed names an active
+  batch needs (`_needed_keys`) or a Re-download of a built batch, one row per model, at the back; the others →
+  `removed`.
+* **Long names (0.43.3):** MakerWorld's model maker has made names up to 18 letters, never a 21-letter one
+  (`ingest.MAKER_MAX_LETTERS`, `too_long`). An organizer name over 18 letters goes to Check name at import, can't
+  be confirmed as it is (`set_name`) or typed as an ad-hoc order, and `create_batch` sends a Ready one to Check
+  name (its own transaction, so it holds even when no batch is made; its clubbed order waits with it) —
+  `too_long` / `too_long_note` in the reply. The Download queue marks a name over 18 letters **long**.
 * **Objects list** (`batch_models`, `GET /api/batches/{id}/models`): every distinct object with download
   state, watermark and license check. **Re-download one** = `redownload_model` (`POST …/models/redownload
   {key}`): a built batch keeps its status; `request_build` refuses a Rebuild while any of the batch's

@@ -873,6 +873,20 @@ English hard — the language help was skipped by the owner).
   asks before a split. Splits put Express names and clubbed orders first; split leftovers are started next.
 - Breaks (30 + 15 min, no fixed time): not planned — the 15 minutes to take a plate off covers short gaps.
 
+### 2026-11-29: 0.43.3 Download queue: Remove, smarter Retry failed, back of the queue, long names
+- Owner: a 21-letter name from an old, finished batch sat at "Generating" and every other download waited behind
+  it. Found: Retry failed had put it back; as the oldest row it was always tried first, each try waited minutes for
+  MakerWorld, and a claim that timed out was put back with no limit. The live queue shows names up to 18 letters
+  made, the 21-letter one never.
+- Built (owner: "Build the download queue fixes as 0.43.3"):
+  - **Remove** on each waiting, generating or failed name (confirm). Its batch stops waiting for it and Build
+    plates leaves it out (the order goes back to To make).
+  - **Retry failed** only tries again names a batch still needs (once per name); leftovers are removed. It says how
+    many went back and how many were removed.
+  - A name that failed or got no answer tries again **after the other names**; no answer on its last try → Failed.
+  - Names over **18 letters** go to Check name (at import, before a batch, and can't be confirmed as they are);
+    the Download queue marks them **long**.
+
 ### 2026-11-29: 0.43.2 Short addresses on ShopDeck (helper 2.7.3)
 - Owner: labels for some addresses were never made. ShopDeck greys out **Save** in Edit Logistics while
   Street/Area/Colony/Locality has under 20 characters ("At least 20 characters required"); the helper pressed the grey

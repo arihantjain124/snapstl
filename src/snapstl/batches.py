@@ -31,6 +31,9 @@ from .settings import Settings, load_settings
 
 CLAIM_TIMEOUT_S = 6 * 60
 MAX_ATTEMPTS = 3
+# 0.43.3 (owner): a name that failed or timed out goes to the back of the queue (requeued_at), so one bad name
+# can't hold up the others; oldest first otherwise
+QUEUE_ORDER = "ORDER BY COALESCE(requeued_at, created_at, 0), id"
 # 0.43.1: MakerWorld's own "server is experiencing some issues / try again later" (helper 2.7.2 reports it as
 # "MakerWorld busy: …"): not the name's fault — the try isn't counted, the next name waits 1, 2, 4 … 10 minutes
 BUSY = "MakerWorld busy"
@@ -117,12 +120,15 @@ def create_batch(order_ids: list[str], settings: Settings) -> dict:
 
     if not order_ids:
         raise ValueError("Select at least one order")
+    with db.tx() as con:  # its own transaction: kept even when no batch can be made
+        # 0.43.3: a name too long for MakerWorld goes to Check name instead (its clubbed order waits with it)
+        too_long = _send_long_names_back(con, clubbed.whole(con, order_ids)[0])
     with db.tx() as con:
         # 0.34 (owner): every name of a clubbed order goes into the batch together — or none while one still needs
         # its name check
         order_ids, club_added, club_held = clubbed.whole(con, order_ids)
         if not order_ids:
-            raise ValueError(clubbed.held_words(club_held) or "Select at least one order")
+            raise ValueError(clubbed.held_words(club_held) or _long_words(too_long) or "Select at least one order")
         q = ",".join("?" * len(order_ids))
         rows = db.rows(con, f"SELECT * FROM orders WHERE state='ready' AND reuse_of IS NULL AND flag IS NULL "
                             f"AND order_id IN ({q}) ORDER BY order_date, order_id", *order_ids)
@@ -151,7 +157,8 @@ def create_batch(order_ids: list[str], settings: Settings) -> dict:
             raise ValueError(_made_words(made) + " — not made again. If it really must be made again, "
                              "press Remake on it first")
     if not rows:
-        raise ValueError("None of the selected orders are ready (they may need review or be in another batch)")
+        raise ValueError(_long_words(too_long) or
+                         "None of the selected orders are ready (they may need review or be in another batch)")
     uid = uuid.uuid4().hex
     state_at = None
     if sync.enabled():
@@ -183,7 +190,38 @@ def create_batch(order_ids: list[str], settings: Settings) -> dict:
     return {"batch_id": batch_id, "orders": len(ids), "skipped": len(order_ids) - len(ids),
             "taken_elsewhere": taken, "models": len(_needed(orders, settings)), "in_stock": len(in_stock),
             "already_made": len(made), "already_made_note": _made_words(made) if made else "",
-            "clubbed_added": club_added, "clubbed_held": clubbed.held_words(club_held)}
+            "clubbed_added": club_added, "clubbed_held": clubbed.held_words(club_held),
+            "too_long": len(too_long), "too_long_note": _long_words(too_long)}
+
+
+def _send_long_names_back(con, order_ids: list[str]) -> list[str]:
+    """0.43.3: Ready organizer orders whose name MakerWorld can't make (over 18 letters) go to Check name with
+    the reason, so a person shortens them. Returns their names."""
+    from .ingest import too_long
+
+    if not order_ids:
+        return []
+    q = ",".join("?" * len(order_ids))
+    out = []
+    for r in db.rows(con, f"SELECT * FROM orders WHERE state='ready' AND order_id IN ({q})", *order_ids):
+        why = too_long(r["name"])
+        if not why or products.of_order(r).kind != "organizer":
+            continue
+        reason = "; ".join(x for x in [r["review_reason"], why] if x)
+        con.execute("UPDATE orders SET state='needs_review', review_reason=?, updated_at=? WHERE order_id=?",
+                    (reason, db.now(), r["order_id"]))
+        out.append(r["name"])
+    return out
+
+
+def _long_words(names: list[str]) -> str:
+    if not names:
+        return ""
+    from .ingest import MAKER_MAX_LETTERS
+
+    return (f"{len(names)} name{'s are' if len(names) > 1 else ' is'} too long for MakerWorld (over "
+            f"{MAKER_MAX_LETTERS} letters: {', '.join(names[:5])}{' …' if len(names) > 5 else ''}) — moved to "
+            "Check name to shorten")
 
 
 def _made_words(made: dict[str, str]) -> str:
@@ -402,7 +440,7 @@ def batch_progress(batch: dict) -> dict:
                 continue  # being (re)downloaded right now
             if cache.load_exists(key):
                 ready += 1
-            elif con.execute("SELECT 1 FROM downloads WHERE cache_key=? AND state='failed' AND id=(SELECT MAX(id) "
+            elif con.execute("SELECT 1 FROM downloads WHERE cache_key=? AND state IN ('failed','removed') AND id=(SELECT MAX(id) "
                              "FROM downloads WHERE cache_key=? AND computer_id=?)", (key, key, computer.ID)).fetchone():
                 failed += 1
         prog = {"models": len(need), "ready": ready, "failed": failed}
@@ -494,8 +532,8 @@ def cancel_batch(batch_id: int) -> None:
     _kick_sync()
 
 
-def _cancel_unneeded_downloads(con) -> None:
-    """Drop this computer's queued downloads that none of its active batches needs any more."""
+def _needed_keys(con) -> set[str]:
+    """The models this computer's active batches still need."""
     needed: set[str] = set()
     for b in db.rows(con, f"SELECT * FROM batches WHERE computer_id=? AND status IN ({','.join('?' * len(ACTIVE))})",
                      computer.ID, *ACTIVE):
@@ -504,13 +542,23 @@ def _cancel_unneeded_downloads(con) -> None:
         if ids:
             rows = db.rows(con, f"SELECT * FROM orders WHERE order_id IN ({','.join('?' * len(ids))})", *ids)
             needed |= set(_needed(_expand(rows, settings), settings))
+    return needed
+
+
+def _still_wanted(d, needed: set[str]) -> bool:
+    """A download row still worth getting: an active batch needs it, or it is a Re-download of one object of a
+    built batch (kept until done)."""
+    manual = json.loads(d["model_json"] or "{}").get("_manual")
+    return d["cache_key"] in needed or bool(manual and d["bstatus"] in FINISHED)
+
+
+def _cancel_unneeded_downloads(con) -> None:
+    """Drop this computer's queued downloads that none of its active batches needs any more."""
+    needed = _needed_keys(con)
     for d in db.rows(con, "SELECT d.id, d.cache_key, d.model_json, b.status AS bstatus FROM downloads d "
                           "LEFT JOIN batches b ON b.id=d.batch_id WHERE d.state='queued' AND d.computer_id=?",
                      computer.ID):
-        manual = json.loads(d["model_json"] or "{}").get("_manual")
-        if manual and d["bstatus"] in FINISHED:
-            continue  # a single object re-downloaded from a built batch
-        if d["cache_key"] not in needed:
+        if not _still_wanted(d, needed):
             con.execute("UPDATE downloads SET state='cancelled', updated_at=? WHERE id=?", (db.now(), d["id"]))
 
 
@@ -536,11 +584,19 @@ def _claim_next(design: str | None = None) -> dict | None:
     without it (an older helper) only organizer downloads, never a name stand."""
     t = db.now()
     with db.tx() as con:
-        # re-queue claims left behind by a crash / restart
-        con.execute("UPDATE downloads SET state='queued', updated_at=? WHERE state='claimed' AND claimed_at < ? "
-                    "AND computer_id=?", (t, t - CLAIM_TIMEOUT_S, computer.ID))
+        # claims left behind (no answer from the helper in 6 minutes, a crash): to the back of the queue (0.43.3);
+        # after the last try → failed, so the name is never tried forever
+        for old in con.execute("SELECT id, attempts FROM downloads WHERE state='claimed' AND claimed_at < ? "
+                               "AND computer_id=?", (t - CLAIM_TIMEOUT_S, computer.ID)).fetchall():
+            last = old["attempts"] >= MAX_ATTEMPTS
+            con.execute("UPDATE downloads SET state=?, requeued_at=?, error=?, updated_at=? WHERE id=?",
+                        ("failed" if last else "queued", t,
+                         f"No answer from MakerWorld in {CLAIM_TIMEOUT_S // 60} minutes"
+                         + (f" ({old['attempts']} tries) — a name that never finishes is usually too long"
+                            if last else " — tried again after the other names"), t, old["id"]))
         d = None
-        for row in con.execute("SELECT * FROM downloads WHERE state='queued' AND computer_id=? ORDER BY id", (computer.ID,)):
+        for row in con.execute(f"SELECT * FROM downloads WHERE state='queued' AND computer_id=? {QUEUE_ORDER}",
+                               (computer.ID,)):
             if design is None and not _is_stand(row):
                 d = row
                 break
@@ -555,10 +611,10 @@ def _claim_next(design: str | None = None) -> dict | None:
 
 
 def _unclaim(job_id: int) -> None:
-    """Put a job back without counting the attempt (e.g. login expired)."""
+    """Put a job back without counting the attempt (e.g. login expired). A name removed meanwhile stays out."""
     with db.tx() as con:
-        con.execute("UPDATE downloads SET state='queued', attempts=CASE WHEN attempts>0 THEN attempts-1 ELSE 0 END, updated_at=? WHERE id=?",
-                    (db.now(), job_id))
+        con.execute("UPDATE downloads SET state='queued', attempts=CASE WHEN attempts>0 THEN attempts-1 ELSE 0 END, "
+                    "updated_at=? WHERE id=? AND state='claimed'", (db.now(), job_id))
 
 
 class Rejected(ValueError):
@@ -670,14 +726,17 @@ def store_failure(job_id: int, error: str) -> None:
     if error.startswith(BUSY):
         return store_busy(job_id, error)
     with db.tx() as con:
-        d = con.execute("SELECT attempts FROM downloads WHERE id=?", (job_id,)).fetchone()
+        d = con.execute("SELECT attempts, state FROM downloads WHERE id=?", (job_id,)).fetchone()
         if d is None:
             raise KeyError(job_id)
+        if d["state"] not in ("claimed", "queued"):
+            return  # 0.43.3: removed by a person (or already done) while the helper was on it
         state = "queued" if d["attempts"] < MAX_ATTEMPTS else "failed"
         # a failure waits longer before the next name: Time break × tries so far (1×, 2×, 3× …)
         DOWNLOADER.next_after = time.time() + DOWNLOADER.pause_s * max(1, d["attempts"])
-        con.execute("UPDATE downloads SET state=?, error=?, updated_at=? WHERE id=?",
-                    (state, error[:500], db.now(), job_id))
+        # 0.43.3: and the name tries again after the other names (the back of the queue)
+        con.execute("UPDATE downloads SET state=?, error=?, requeued_at=?, updated_at=? WHERE id=?",
+                    (state, error[:500], db.now(), db.now(), job_id))
     MANAGER.wake()
 
 
@@ -685,8 +744,11 @@ def store_busy(job_id: int, error: str) -> None:
     """MakerWorld itself is busy: the name goes back in the queue without using up a try; the next name waits
     longer each time in a row (BUSY_WAIT_S), and the download queue says so."""
     with db.tx() as con:
-        if con.execute("SELECT 1 FROM downloads WHERE id=?", (job_id,)).fetchone() is None:
+        d = con.execute("SELECT state FROM downloads WHERE id=?", (job_id,)).fetchone()
+        if d is None:
             raise KeyError(job_id)
+        if d["state"] not in ("claimed", "queued"):
+            return  # 0.43.3: removed by a person while the helper was on it
         con.execute("UPDATE downloads SET state='queued', attempts=CASE WHEN attempts>0 THEN attempts-1 ELSE 0 END, "
                     "error=?, updated_at=? WHERE id=?", (error[:500], db.now(), job_id))
         wait = BUSY_WAIT_S[min(DOWNLOADER.busy_streak, len(BUSY_WAIT_S) - 1)]
@@ -699,12 +761,56 @@ def store_busy(job_id: int, error: str) -> None:
     MANAGER.wake()
 
 
-def retry_failed() -> int:
+def retry_failed() -> dict:
+    """Retry failed (0.43.3): only names a batch still waiting for its models needs (or a Re-download of a built
+    batch) go back in the queue — at the back, once per model. Leftovers of finished / cancelled batches are
+    removed instead, so an old bad name can't come back and hold up the queue (download #507)."""
+    t = db.now()
     with db.tx() as con:
-        n = con.execute("UPDATE downloads SET state='queued', attempts=0, error=NULL, updated_at=? "
-                        "WHERE state='failed' AND computer_id=?", (db.now(), computer.ID)).rowcount
+        needed = _needed_keys(con)
+        live = {r[0] for r in con.execute("SELECT cache_key FROM downloads WHERE state IN ('queued','claimed') "
+                                          "AND computer_id=?", (computer.ID,))}
+        again = dropped = 0
+        for d in db.rows(con, "SELECT d.id, d.cache_key, d.model_json, b.status AS bstatus FROM downloads d "
+                              "LEFT JOIN batches b ON b.id=d.batch_id WHERE d.state='failed' AND d.computer_id=? "
+                              "ORDER BY d.id DESC", computer.ID):
+            if _still_wanted(d, needed) and d["cache_key"] not in live:
+                live.add(d["cache_key"])
+                con.execute("UPDATE downloads SET state='queued', attempts=0, error=NULL, requeued_at=?, updated_at=? "
+                            "WHERE id=?", (t, t, d["id"]))
+                again += 1
+            else:
+                con.execute("UPDATE downloads SET state='removed', error=?, updated_at=? WHERE id=?",
+                            ("Retry failed: no batch needs it any more" if d["cache_key"] not in live
+                             else "Retry failed: already in the queue", t, d["id"]))
+                dropped += 1
     DOWNLOADER.wake()
-    return n
+    return {"requeued": again, "dropped": dropped}
+
+
+def remove_download(job_id: int, staff: str = "") -> dict:
+    """Remove (0.43.3): a person takes a waiting, generating or failed name out of the download queue. A batch
+    that still needs it no longer waits for it (it counts like a failed name): Build plates makes the plates
+    without that name and its order goes back to Ready. The helper may still finish a name it is on — that result
+    is kept in the Downloads folder but never waited for."""
+    with db.tx() as con:
+        d = con.execute("SELECT d.*, b.status AS bstatus FROM downloads d LEFT JOIN batches b ON b.id=d.batch_id "
+                        "WHERE d.id=? AND d.computer_id=?", (job_id, computer.ID)).fetchone()
+        if d is None:
+            raise KeyError(job_id)
+        if d["state"] not in ("queued", "claimed", "failed"):
+            raise ValueError(f"This name is {d['state']} — only a waiting, generating or failed name can be removed")
+        needed = d["cache_key"] in _needed_keys(con)
+        con.execute("UPDATE downloads SET state='removed', error=?, updated_at=? WHERE id=?",
+                    (f"Removed{' by ' + staff if staff else ''}", db.now(), job_id))
+        db.add_activity(con, "download", f"{d['name']} (download #{job_id}"
+                                         f"{', batch #' + str(d['batch_id']) if d['batch_id'] else ''}) removed from "
+                                         f"the download queue{' by ' + staff if staff else ''}"
+                                         + (" — its batch no longer waits for it" if needed else ""))
+    if d["state"] == "claimed":
+        DOWNLOADER.current = None
+    MANAGER.wake()
+    return {"ok": True, "needed": needed, "batch_id": d["batch_id"]}
 
 
 def queue_counts() -> dict:
@@ -779,7 +885,8 @@ def helper_go(design: str | None) -> str | None:
     if DOWNLOADER.paused or design is None:
         return None
     with db.tx() as con:
-        for row in con.execute("SELECT * FROM downloads WHERE state='queued' AND computer_id=? ORDER BY id", (computer.ID,)):
+        for row in con.execute(f"SELECT * FROM downloads WHERE state='queued' AND computer_id=? {QUEUE_ORDER}",
+                               (computer.ID,)):
             m = json.loads(row["model_json"] or "{}")
             if m.get("_kind") == "stand":
                 if str(m.get("_design")) != design:

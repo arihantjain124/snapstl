@@ -34,6 +34,17 @@ def to_make(status: str | None) -> bool:
     return tabs.norm_status(status) in MAKE_STATUSES
 COLOR_ALIASES = {"gray": "grey"}
 MAX_CLEAN_LETTERS = 15
+# 0.43.3 (owner): MakerWorld's model maker never finished a 21-letter name (download #507 held up the queue for
+# hours); 18 letters is the longest it has made. A longer organizer name goes to Check name to be shortened.
+MAKER_MAX_LETTERS = 18
+
+
+def too_long(name: str | None) -> str | None:
+    """Why a name is too long for MakerWorld's model maker, or None."""
+    n = sum(c.isalpha() for c in name or "")
+    if n <= MAKER_MAX_LETTERS:
+        return None
+    return f"Name too long for MakerWorld ({n} letters, {MAKER_MAX_LETTERS} at most) — shorten it"
 
 REQUIRED = ["Order ID", "Order Status", "SKU Code", "Product Customisation"]
 
@@ -149,7 +160,9 @@ def clean_name(raw: str) -> tuple[str, str | None]:
     if any(ord(c) > 0x24F for c in name if c.isalpha()):
         reasons.append("Non-Latin letters — check the font supports them")
     letters = sum(c.isalpha() for c in name)
-    if letters > MAX_CLEAN_LETTERS:
+    if too_long(name):
+        reasons.append(too_long(name))
+    elif letters > MAX_CLEAN_LETTERS:
         reasons.append(f"Very long name ({letters} letters)")
     return name, ("; ".join(reasons) or None)
 
@@ -580,6 +593,8 @@ def set_name(order_id: str, name: str, color: str | None = None, db_path: Path |
         if cur is None:
             raise KeyError(order_id)
         stand = products.of_order(dict(cur)).kind == "stand"  # 0.29: a name stand's colours come with the product
+        if not stand and too_long(name):  # 0.43.3: MakerWorld can't make it — never confirmed as it is
+            raise ValueError(too_long(name).replace("shorten it", "shorten it before it can be made"))
         color = "" if stand else (normalise_color(color) if color is not None else cur["color"])
         if not color and not stand:
             raise ValueError("Colour is required")
@@ -641,6 +656,8 @@ def add_adhoc(name: str, phone: str, color: str, quantity: int = 1, note: str = 
     clean, _ = clean_name(raw_name)
     if not clean:
         raise ValueError("Enter the name to print (letters)")
+    if too_long(clean):
+        raise ValueError(too_long(clean))
     digits = re.sub(r"\D", "", phone)
     if not 7 <= len(digits) <= 15 or re.search(r"[^\d+\s()-]", phone):
         raise ValueError("Enter a mobile number (digits, may start with +)")

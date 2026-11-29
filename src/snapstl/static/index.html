@@ -463,9 +463,10 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
   </div>
   <div class="card">
     <div class="toolbar"><h2 style="margin:0">Download queue</h2><span class="grow hint" id="dlsession"></span>
-      <button id="qpause" class="small">Pause</button><button id="retry2" class="small">Retry failed</button></div>
-    <p class="hint">Names waiting for MakerWorld (from <b>Queue download</b> / <b>Re-download</b>). The SnapSTL Helper in your MakerWorld tab works through them one at a time, oldest first.</p>
-    <div class="tw" style="max-height:40vh;overflow:auto"><table><thead><tr><th>#</th><th>Name</th><th>Comp.</th><th>Batch</th><th>State</th><th>Watermark</th><th>Tries</th><th>Detail</th></tr></thead><tbody id="dlq"></tbody></table></div>
+      <button id="qpause" class="small">Pause</button><button id="retry2" class="small" title="Tries again only the names a batch still needs; old leftovers are removed">Retry failed</button></div>
+    <p class="hint">Names waiting for MakerWorld (from <b>Queue download</b> / <b>Re-download</b>). The SnapSTL Helper in your MakerWorld tab works through them one at a time, oldest first; a name that failed or got no answer tries again after the others. <b>Remove</b> takes a name out (its batch then builds without it).</p>
+    <div id="dlmsg"></div>
+    <div class="tw" style="max-height:40vh;overflow:auto"><table><thead><tr><th>#</th><th>Name</th><th>Comp.</th><th>Batch</th><th>State</th><th>Watermark</th><th>Tries</th><th>Detail</th><th></th></tr></thead><tbody id="dlq"></tbody></table></div>
     <div class="toolbar" style="margin:10px 0 0"><span class="hint grow" id="dlfolder"></span><button id="dlfinder" class="small fm">Show in Finder</button></div>
     <p class="hint under">Every downloaded model is kept in this folder (one folder per name with <code>base.stl</code>, <code>name.stl</code>, <code>info.json</code>) and reused by later batches. SnapSTL never deletes them; a deleted one is simply downloaded again. Change the folder in Settings → Folders.</p>
   </div>
@@ -1114,7 +1115,8 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
       <tr><th>You see</th><th>Do</th></tr>
       <tr><td>Helper not connected</td><td>Open the MakerWorld model maker tab in Chrome; check the helper is on in <code>chrome://extensions</code>.</td></tr>
       <tr><td>Complete the MakerWorld security check</td><td>Click the check in that tab.</td></tr>
-      <tr><td>A name is Failed in the download queue</td><td>Read the detail; <b>Retry failed</b>.</td></tr>
+      <tr><td>A name is Failed in the download queue</td><td>Read the detail; <b>Retry failed</b> (only names a batch still needs are tried again; old leftovers are removed).</td></tr>
+      <tr><td>One name keeps timing out, or is marked <b>long</b></td><td><b>Remove</b> it in the Download queue (its batch builds without it), then shorten the order's name — over 18 letters MakerWorld can't make it.</td></tr>
       <tr><td>Fit check failed on a batch</td><td>That order wasn't printed and is back in Ready; create a new batch for it. If it keeps failing, check the scaling table.</td></tr>
       <tr><td>Batch stays Downloading</td><td>Check the sidebar and the Download queue on Print → Batches; Pause/Resume; or Build now with what's ready.</td></tr>
       <tr><td>A model looks wrong</td><td>Print → Batches → Open → <b>Objects</b> → <b>Re-download</b> that one (or Re-download the whole batch), then <b>Rebuild plates</b>.</td></tr>
@@ -1297,7 +1299,7 @@ $('mknext').onclick=async()=>{const n=Math.max(1,Math.min(500,+$('seln').value||
   if(!confirm(`Make a batch of the ${n} oldest ${prod.label} orders in To make (Express first)?\n\nTheir models download and the plates build by themselves. If a model fails, Batches waits for you.`))return;
   $('mknext').disabled=true;try{const r=await post('/api/batches/next',{count:n,product:prod.key});SEL.clear();
     $('ingestres').innerHTML=r.download_error?`<div class="w">Batch #${r.batch_id} made with ${r.orders} order(s), but the download didn't start: ${esc(r.download_error)} Then press <b>Queue download</b> on Print → Batches.</div>`
-      :`<div class="o">Batch #${r.batch_id} made with ${r.orders} order(s)${r.skipped?` (${r.skipped} skipped)`:''}${r.clubbed_held?` — <span class="reason">${esc(r.clubbed_held)}</span>`:''}: downloading the models, then the plates build by themselves. Follow it on <b>Print</b>.</div>`;refreshAll()}
+      :`<div class="o">Batch #${r.batch_id} made with ${r.orders} order(s)${r.skipped?` (${r.skipped} skipped)`:''}${r.clubbed_held?` — <span class="reason">${esc(r.clubbed_held)}</span>`:''}${r.too_long_note?` — <span class="reason">${esc(r.too_long_note)}</span>`:''}: downloading the models, then the plates build by themselves. Follow it on <b>Print</b>.</div>`;refreshAll()}
   catch(e){alert(e.message)}finally{$('mknext').disabled=false}};
 // the last report: red when more than a day old (a new one in Downloads is imported by itself)
 async function reportAge(){try{const m=await api('/api/logistics/meta'),ri=await api('/api/report-import');if(!m.last_upload){$('reportage').innerHTML='';return}
@@ -1319,7 +1321,7 @@ async function loadFacets(){FACETS=await api('/api/orders/facets?tab='+filter.ta
 $('selclear').onclick=()=>{SEL.clear();loadOrders()};
 $('mkbatch').onclick=async()=>{if(!SEL.size)return;
   try{const r=await post('/api/batches',{order_ids:[...SEL]});SEL.clear();
-    $('ingestres').innerHTML=`<div class="o">Batch #${r.batch_id} created with ${r.orders} order(s)${r.skipped?` (${r.skipped} skipped — not ready${r.taken_elsewhere?`; ${r.taken_elsewhere} already taken on another computer`:''})`:''}${r.already_made_note?`. <span class="reason">${esc(r.already_made_note)} — not added (Remake them first if they must be made again)</span>`:''}${r.clubbed_added?`. ${r.clubbed_added} more name${r.clubbed_added>1?'s':''} of the same clubbed orders added — they're made together`:''}${r.clubbed_held?`. <span class="reason">${esc(r.clubbed_held)}</span>`:''}. Its models download and the plates build by themselves — follow it on <b>Print</b>.</div>`;
+    $('ingestres').innerHTML=`<div class="o">Batch #${r.batch_id} created with ${r.orders} order(s)${r.skipped?` (${r.skipped} skipped — not ready${r.taken_elsewhere?`; ${r.taken_elsewhere} already taken on another computer`:''})`:''}${r.already_made_note?`. <span class="reason">${esc(r.already_made_note)} — not added (Remake them first if they must be made again)</span>`:''}${r.clubbed_added?`. ${r.clubbed_added} more name${r.clubbed_added>1?'s':''} of the same clubbed orders added — they're made together`:''}${r.clubbed_held?`. <span class="reason">${esc(r.clubbed_held)}</span>`:''}${r.too_long_note?`. <span class="reason">${esc(r.too_long_note)}</span>`:''}. Its models download and the plates build by themselves — follow it on <b>Print</b>.</div>`;
     refreshAll()}catch(e){alert(e.message)}};
 // ---------- Orders → Product chips (0.29): Organizer is the default; name stands are listed, made in a later update
 try{const p=localStorage.getItem('oproduct');if(p!==null)filter.product=p}catch{}
@@ -1494,10 +1496,14 @@ async function loadQueue(){const r=await api('/api/downloads');const d=r.downloa
   $('dlsession').textContent=busyWords(d)||(d.online?`Helper: ${d.status}`:'Helper not connected');
   $('qpause').textContent=d.paused?'Resume':'Pause';$('qpause').dataset.paused=d.paused?'1':'0';
   const f=r.folder;$('dlfolder').innerHTML=`Folder: <code>${esc(f.path)}</code> · ${f.models} model${f.models===1?'':'s'} · ${(f.bytes/1048576).toFixed(1)} MB`;$('dlfinder').hidden=!META.local;
-  $('dlq').innerHTML=r.items.length?r.items.map(x=>{const st=DST[x.state]||[x.state,''];return `<tr><td>${x.id}</td><td>${esc(x.name)}</td><td>${x.compartments}</td><td>${x.batch_id?'#'+x.batch_id:'—'}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${x.watermark===1?'<span class="pill err">Found</span>':x.watermark===0?'<span class="pill ok">None</span>':'—'}</td><td>${x.attempts}</td><td class="hint">${esc(x.error||'')}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Nothing queued — on Batches press Queue download</td></tr>'}
+  // 0.43.3: Remove on a waiting / generating / failed name; a name over 18 letters is marked (MakerWorld can't make it)
+  $('dlq').innerHTML=r.items.length?r.items.map(x=>{const st=DST[x.state]||[x.state,''],n=[...x.name].filter(c=>c.toLowerCase()!==c.toUpperCase()).length,long=n>18?` <span class="pill err" title="MakerWorld's model maker hasn't made a name over 18 letters — Remove it and shorten the order's name">long · ${n}</span>`:'';return `<tr><td>${x.id}</td><td>${esc(x.name)}${long}</td><td>${x.compartments}</td><td>${x.batch_id?'#'+x.batch_id:'—'}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${x.watermark===1?'<span class="pill err">Found</span>':x.watermark===0?'<span class="pill ok">None</span>':'—'}</td><td>${x.attempts}</td><td class="hint">${esc(x.error||'')}</td><td>${['queued','claimed','failed'].includes(x.state)?`<button class="small" data-dlrm="${x.id}" data-name="${esc(x.name)}" data-st="${x.state}" data-batch="${x.batch_id||''}">Remove</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="9" class="empty">Nothing queued — on Batches press Queue download</td></tr>';
+  $('dlq').querySelectorAll('[data-dlrm]').forEach(b=>b.onclick=async()=>{const s=b.dataset;
+    if(!confirm(`Remove “${s.name}” from the download queue?`+(s.batch?`\n\nIf batch #${s.batch} still needs it, the batch stops waiting for it: Build plates makes the plates without this name and its order goes back to To make (shorten the name there if it's too long).`:'')+(s.st==='claimed'?'\n\nThe helper is on this name now; what it makes is kept but not waited for.':'')))return;
+    b.disabled=true;try{await post(`/api/downloads/${s.dlrm}/remove`,{...who});$('dlmsg').innerHTML=`<div class="o">“${esc(s.name)}” removed from the download queue.</div>`}catch(e){alert(e.message)}loadQueue();refresh()})}
 $('dlfinder').onclick=()=>post('/api/downloads/reveal');
 $('qpause').onclick=async()=>{await post('/api/downloader/'+($('qpause').dataset.paused==='1'?'resume':'pause'));loadQueue();refresh()};
-$('retry2').onclick=async()=>{await post('/api/downloads/retry');loadQueue()};
+$('retry2').onclick=async()=>{try{const r=await post('/api/downloads/retry');$('dlmsg').innerHTML=`<div class="o">${r.requeued} name${r.requeued===1?'':'s'} back in the queue (after the others)${r.dropped?` · ${r.dropped} removed — no batch needs ${r.dropped===1?'it':'them'} any more`:''}.</div>`}catch(e){alert(e.message)}loadQueue()};
 // 0.35 (owner): no Activities page — the activity log is still written (Verify, label Details, Stats)
 $('orefresh').onclick=async()=>{const b=$('orefresh');b.disabled=true;$('ingestmsg').textContent='Refreshing…';
   try{if(META.shared_records){const s=await post('/api/sync');$('ingestmsg').textContent=s.error?s.error:`Up to date ${new Date().toLocaleTimeString()} · sent ${s.pushed||0}, loaded ${s.pulled||0}`}else $('ingestmsg').textContent=`Refreshed ${new Date().toLocaleTimeString()}`}
