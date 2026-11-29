@@ -863,3 +863,140 @@ English hard — the language help was skipped by the owner).
   second filament slot (`tray2`). A Models print keeps its own hex filament colour when slicing.
 - Page: Models stays a sidebar page next to Pending Orders / Order History; Batches and the download queue
   are on Print (0.35), with the built-in organizer wording on the queue, the batch rows and Help.
+
+### 2026-11-26: 0.36.3 Labels: Print ▾ in Pack opens (Helper 2.7.1)
+- First real try (owner): "Expected one label option under Print ▾ in Pack, found 0 (menu: nothing opened)". The menu
+  has Label and Invoice; the helper only sent a click. It now sends the whole press (pointer-down … click), then a
+  second click, then hover, and judges the menu items by their box on screen. Checked on a stand-in page with menus
+  that open on pointer-down, on click, on hover, and on pointer-down closing again on click.
+
+### 2026-11-26: 0.36.2 Labels: Re-Generate AWB confirmed; an old label is fetched again from Pack (Helper 2.7)
+- Owner: two labels stopped at ShopDeck's "Re-Generate AWB — New AWB for this order will be created" box (jobs 34,
+  38), one printed nothing because the PDF still had the AWB from before the courier change (job 37: Label pressed
+  23 s after the change; this computer waited 15 s).
+- Regenerate: the helper presses Confirm on exactly that box (SnapSTL checks its words; any other box still stops
+  the job), waits 15 s (Settings: Wait after Regenerate), looks in Print again. Already Bluedart Air (first in the
+  courier list): no courier change, the regenerated AWB is the new one. Another courier: changed as before.
+- A label PDF with an old AWB: set aside, then after 60 s the order is found in Pack, SnapSTL checks the AWB there is
+  the new one, the label is downloaded from Pack and checked in full again — at most 3 times (Settings). No courier
+  change in Pack. A stopped label that was pressed on ShopDeck has **Get label from Pack**.
+- Owner, with screenshots of Pack: Pack works like Print (Print ▾, Logistic; changing the courier there asks
+  Yes,Change and sends the order back to Print). Print label now also works for orders in Pack (5 made orders were
+  stuck at "PACK on the website"), and the order is looked for in Pack after Print and Expired AWB. In Pack: on
+  Bluedart Air → the label from Print ▾; else Logistic: Bluedart Air offered → changed, back to Print, the usual
+  flow; not offered → printed on the courier it has.
+- Not checked on ShopDeck yet: the options under Print ▾ in Pack (the helper takes exactly one option named like
+  "Label" and otherwise stops, listing the menu it saw).
+
+### 2026-11-26: 0.36.1 Getting ready tidied; Create batch builds by itself; Build together
+- Owner: the Getting ready strip on Print was cluttered (one row per batch, the names shown as [object Object]).
+  Cause: 15 batches of 1–3 names made with Create batch on 25 Nov waited for Queue build (only Make next batch built
+  by itself).
+- Getting ready is one line (batches, names, ready / downloading / building, failed in red), Show batches for the list.
+- Create batch downloads and builds by itself like Make next batch. Build together merges small batches waiting with
+  their models ready into one batch per product (fuller plates, nothing downloaded again).
+
+### 2026-11-26: 0.36.4 Less on Print: no AMS banners, no staff PINs, Before you leave on its button
+- Owner: the red AMS-slot banners on Print (slot n should be X — Y is loaded) were distracting → removed from Print;
+  Printers → Printer roles still marks a slot that doesn't hold its planned colour.
+- Owner: remove the staff PIN check everywhere → Verify always uses **Checked by** (choose the name); Settings → Staff
+  only adds and hides people; the owner PIN, PIN sign-in and `snapstl-admin reset-owner-pin` are gone. The app's own
+  login already guards it. The `pin_hash` column stays (shared with other computers), unused.
+- Owner: Before you leave opened by itself every few minutes (from 4 h before the shift ends) → it opens only when
+  its button is pressed, and stays until Hide or the button again.
+
+### 2026-11-26: 0.37.0 ShopDeck API — connect and live order status
+- ShopDeck published a partner API (OAuth; orders: list, note, accept, print, pack, manifest, cancel; catalogue;
+  coupons). Missing for us: the customisation (name, colour), a courier change and Regenerate AWB — the owner has
+  asked ShopDeck for them (mail, 2026-11-26). The owner's app "SnapSTL" was made on the partner portal (read orders,
+  create/update orders, read customers; redirect to this computer's port 8317).
+- The ShopDeck MCP connector (Claude only, not callable by SnapSTL) is ShopDeck's analytics warehouse, ~10 minutes
+  behind; it has the customisation. Comparing our last report with it: ShopDeck says `created` for PRINT, AWB
+  EXPIRED and ACCEPTANCE PENDING alike; printed = PACK, dispatched = IN TRANSIT, cancel_initiated = CANCELLED
+  INITIATED. So the API only moves orders forward to Pack / Handover / Shipped / Delivered / Cancelled / RTO.
+- Built: Settings → ShopDeck (App ID, Connect, key renewal, Check now, switch, the latest changes); the poller
+  every 5 minutes. Checked against ShopDeck's sandbox. One computer holds the key (owner: the label computer).
+- Next (owner to decide): labels through the API for orders already on Bluedart Air; accept / pack / manifest;
+  a bridge for the customisation until ShopDeck adds it.
+
+### 2026-11-27: 0.37.1 Names and colours before the report (ShopDeck bridge)
+- Test run (26–27 Nov): the ShopDeck connector gave 69 to-make orders of 26 Nov with their customisation, before
+  the report. When the report came, all 69 matched it exactly (name, colour, SKU, quantity, clubbed ID).
+- Built, with the owner's rule "it must not break anything / get out of sync": bridge files are imported as new
+  orders only — known orders are never touched, the lowest status stamp so every report and the API override it,
+  no report-upload record, no report rows / shop lines, only after a working sync, only files under 2 hours old,
+  only files marked as bridge files; incomplete customisation or not-to-make rows are left for the report.
+- The Claude task "SnapSTL – ShopDeck orders bridge" writes the files (manual only until the owner sets a schedule).
+
+### 2026-11-27: 0.38.0 Stats — labels and shipping
+- Owner asked for labels printed and items shipped on Stats, both side by side: labels — all on ShopDeck vs from
+  SnapSTL; parcels picked up vs pieces, for every product; a list of what shipped each day (name printed and
+  customer), kept for looking back (any date, CSV).
+- Labels on ShopDeck are counted from the ShopDeck connection on (27 Nov 2026): the API shows no label date, so the
+  poller notes the moment it sees an order move. Shipped days come from the report's Pickup Date (history back to
+  every report imported), with the live status filling the gap until the next report.
+- Products SnapSTL doesn't make show their SKU code (the report has no product name).
+- Agreed next (plan 2026-11-27): day rhythm and a staff board in Hindi (English switch) replacing the shift plan
+  panel and Before you leave; maintenance tracking; 24 printers.
+
+### 2026-11-27: 0.39.0 आज का काम / Today — the day rhythm and the staff board
+- Owner's goal: most output (organizers first) from 13 printers with two staff, 08:00–22:00, without the owner
+  starting night plates. Measured: a base ≈ 3.3 h on P1S, ≈ 4.0 h on A1 (linear per base), a letters plate ≈ 0.4 h.
+  Printers were busy ~68 %; plates finishing in the evening waited ~100 printer-hours a week.
+- Owner's choices: the board's button starts the print; plates are split to size by themselves; a new first page
+  (Print stays for the owner); night plates got ready from 20:00. Hindi with an English switch (the person at the
+  printers reads little English). Removed (owner: confusing): Before you leave, Good morning, the night pills on
+  Print. Print's time estimate is now rough per piece, not per letter (owner: per letter was wrong).
+
+### 2026-11-28: 0.40.0 English board, labels waiting / printed, merge any plate
+- Owner: staff said Hindi isn't needed — the board is English only (the switch is gone).
+- Labels: the board's labels button opens Print → Completed. Completed lists only names waiting for their label;
+  printed ones move to a new **Label printed** tab. New **Printed outside** mark per name (the label was made on the
+  ShopDeck website or elsewhere), with Undo for 7 days; a mark the ShopDeck API still shows unlabelled after 6 hours
+  is listed in Completed again with a warning (the data is not changed).
+- Merging: split parts, merged plates (merged again) and fix plates merge too — bases with bases, letters with
+  letters of one colour (owner: same colour). Split back undoes one step at a time; Split back / Join back also
+  work on a plate that came back to its list.
+
+### 2026-11-28: 0.41.0 Printer care — maintenance on Today's work, why a print failed
+- Owner: use Bambuddy's maintenance tracker; Person A does it when needed; counters start from 0 (printers 1–2 months
+  old, X7 18 months, A4 2 years); a reason for every failed print; a loud sound. Measured (30 days): base plates
+  fail 14–27 % on A2–A5 and 16 % on X8 (owner: edges lifting), 2–9 % on the other P1S; 56 of 62 failures had no reason.
+- Bambuddy set up once: 4 task types added (extruder gears, heatbed cable (A1), grease Z screws, fans and filter
+  (P1S)), intervals 100 / 200 / 500 h (printers run ~20 h a day), Clean Build Plate off.
+- Today's work: a full service per printer first (one a day, worst first), then due tasks when the printer is free;
+  Done ticks them in Bambuddy. Failed prints of the last 24 h: one tap for the reason. Stats → Printer care.
+
+### 2026-11-28: 0.42.0 Spare base → print the letters only
+- Owner: bases with a matching name sat in stock while their orders could not move from To make to Completed.
+  Now **Use spare base** (Pending Orders, Print → Bases): the base leaves its plate (with a confirm), counts as checked
+  good, only the letters are printed and checked, then the order is Completed and the label can be printed. An order
+  not in a batch yet keeps the spare until its batch is built. Undo prints the base again. On the live data: 13
+  orders match a spare base; 8 can use one now (5 bases in batches were already printing or printed).
+
+### 2026-11-28: 0.43.0 The day plan on Today's work
+- Owner: clear tasks through the day; printers busy most of the day; every printer free 21:30–22:00 for its night
+  plate (an A1 may start its night plate at 20:00); the board may do every action with a confirmation; after a
+  split, the rest of an Express / clubbed order comes next.
+- Day plates now end by 21:30 (was 21:45). Today's work shows each printer's day (now → plates → night plate),
+  offers Make next batch when the plan needs more bases than are ready, letter merges and 3-base night merges, and
+  asks before a split. Splits put Express names and clubbed orders first; split leftovers are started next.
+- Breaks (30 + 15 min, no fixed time): not planned — the 15 minutes to take a plate off covers short gaps.
+
+### 2026-11-28: 0.43.1 MakerWorld busy (helper 2.7.2)
+- Owner: downloads got stuck on MakerWorld's "Sorry, it seems that the server is experiencing some issues. Please try
+  again later." several times. Cause: the helper only knew messages with fail / error / invalid, so it waited the
+  full 3 minutes per try, used up the name's 3 tries, and the page often stayed broken for the next names.
+- Now the helper sees the message at once, waits a minute and reloads the page; the app gives the try back and
+  spaces the next names out (1 → 10 minutes while MakerWorld stays busy), and says so on Print → Batches.
+- Owner: a **Reprint label** button on Print → Label printed, to be safe with a wrongly stuck or missed label: it
+  prints the label SnapSTL saved again (nothing changes on ShopDeck); a label made outside SnapSTL has no saved file —
+  the button says to print it again on ShopDeck.
+
+### 2026-11-29: Main (0.36.1–0.43.1) merged into the Models branch
+- Owner asked for `main` merged into `change/local-parametric-model` only; `main` is unchanged.
+- Kept both sides: Today's work and Models are both sidebar pages; MakerWorld busy (0.43.1) handling sits next to
+  the built-in organizer's local claims — a busy report, like a failure, only applies to helper jobs (`LOCAL_JOB`).
+- The download queue shows MakerWorld busy from main and keeps this branch's "Pause helper / Resume helper" wording.
+- Tests: the built-in organizer batch test no longer waits at "models ready" (batches build by themselves since
+  0.36.1); the Models print test checks it adds no batches or orders instead of expecting an empty database.

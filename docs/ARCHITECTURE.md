@@ -104,7 +104,7 @@ Snapstl/
 │   ├── background.js         service worker: relays tab ↔ app (/api/helper/*); working tab; page check
 │   ├── content.js            on makerworld.com: works only in the working tab on the configured model page
 │   ├── inject.js             page world: copies plate_1/plate_2 .obj responses (read-only)
-│   ├── shopdeck.js           on pro.shopdeck.com: shipping labels — finds the order, courier, Label (2.5, 0.33)
+│   ├── shopdeck.js           on pro.shopdeck.com: shipping labels — finds the order, courier, Label (2.5, 0.33); Re-Generate box, Pack (2.7, 0.36.2)
 │   ├── snapstl_page.js       on SnapSTL's page: Print label → bring ShopDeck's tab to the front (2.6, 0.33.2)
 │   └── popup.html, popup.js  app status, model designId, working tab on/off the page; "Open model page", "Use this tab"
 ├── src/snapstl/
@@ -149,9 +149,11 @@ Snapstl/
 │   ├── orders.py             `Order` dataclass (one organizer copy inside a batch)
 │   ├── maintenance.py        backups, clean-up (keeps made orders), reset
 │   ├── auth.py               portal password (other computers) + signed session cookie; `snapstl-admin`
-│   ├── staff.py              staff PINs + owner PIN (Print → Verify, Settings → Staff; 0.25.1)
 │   ├── stats.py              Stats page: made per day, backlog, printers, checkers (0.26)
 │   ├── reportwatch.py        imports a new report saved in Downloads by itself (0.26)
+│   ├── shopdeck.py           ShopDeck partner API: connect (OAuth), key renewal, live order status (0.37)
+│   ├── today.py              Today's work: the staff board, plates sized to the shift, night plates (0.39)
+│   ├── printercare.py        printer care: maintenance in Bambuddy shown / ticked on Today's work, failure reasons (0.41)
 │   ├── spares.py             spare name pieces in stock, matched to new orders, shared (0.28)
 │   ├── products.py           which SKU is which product (organizer, name stands), what can be made / shared (0.29)
 │   ├── stands.py             name stand plates: size table, 3 per plate, two-part two-filament .3mf (0.31)
@@ -292,6 +294,30 @@ Stats, Help (Batches and Activities gone: `OLD_PAGES` sends old links to Print).
 every plate, Verify card and Completed row with `product` (from its orders' SKU). "Getting ready" = this computer's
 batches created / downloading / ready / building / failed (from `/api/batches`). The activity log is still written.
 
+**Batches start by themselves; Build together (0.36.1, owner)** — `POST /api/batches` (Create batch) now does what Make
+next batch did: `auto_build` on and the download queued (`server._start_by_itself`); the plates build once every
+model is in. `batches.combine_ready` (`POST /api/batches/combine`, Print → Getting ready → Build together): this
+computer's `models_ready` batches with no failed model, per product, are cancelled and their orders made into one
+new batch (create_batch: clubbed orders whole), which builds by itself (models cached). Getting ready is one line
+with counts; Show batches lists them; failed ones always shown.
+
+**Labels: Re-Generate AWB box, Pack for an old label (0.36.2, helper 2.7, owner)** — Expired AWB → Regenerate:
+the helper reports the box (`confirming`: its text and button) and presses Confirm only when SnapSTL finds
+"Re-Generate AWB" / "New AWB for this order will be created" / Confirm (`labels._regen_box`); `regenerated` sets
+`regen_at` and `wait_until` (`wait_after_regenerate_s`, 15 s), then the order is looked for in Print again (still in
+Expired AWB: look again until `regenerate_timeout_s`). Found in Print on the first courier of Settings: no courier
+change, the regenerated AWB is the new AWB (`_saved` with the regenerate wait); else the usual courier change. A
+label PDF with another AWB (`check_pdf` → `_OLD_LABEL`) is set aside (Labels/<day>/Old labels) and the job goes to
+step `pack` (`pack_tries` + 1, `wait_until` = `pack_wait_s`): the helper finds the order in Pack (Single /
+Clubbed), SnapSTL checks group, AWB = `new_awb`, courier (`packlabel`), the helper presses the one label button
+there and the PDF is checked in full again; after `pack_tries` the job stops. `POST /api/labels/{id}/from-pack`
+(Get label from Pack): a stopped job whose Label was pressed (`step` pressing / pdf, `new_awb` known) is queued at
+step `pack`. In Pack (`labels._pack_rule`, also when Print label finds the order there — the report's PACK is
+allowed now, `OK_STATUSES`): on the first courier of Settings → `packlabel` (the row's Print ▾ → its one label
+option); else `packlogistic`: the helper opens Logistic and reports `pack_offered`; the first courier offered →
+`change` (Save → Yes,Change, the order goes back to Print: step `moved`, then `_saved` once Print shows a new AWB on
+that courier → the usual wait and Label); not offered → `keep` (panel closed unsaved, label on the courier it has).
+
 **Print time estimates (0.35, `estimate.py`)** — from `print_jobs` done with `started_at`: minutes (finish − start,
 brought to Sport 124 % by `SPEED_PCT`) against letters on the plate (`estimate.letters`: names, a fix plate only its
 letters); per kind a line a + b·letters fitted per printer (≥ 10 prints), per printer model (≥ 5), else for all
@@ -302,10 +328,10 @@ speed. `/api/stats/print-times` for Stats.
 **Printer roles, AMS slot plan, shift (0.36, owner)** — `farm.json`: `role_by_printer` (bases | letters | flex | any),
 `slots_by_printer` (planned colour per AMS slot 1–4), `shift` {start, end}; set on Printers → Printer roles
 (`/api/farm/roles`). `farm.describe_roles` adds role, slot plan and `slot_issues` (planned colour not loaded, via
-`color_match`) to each printer on Print. `makeit.choose` pre-selects only printers whose role takes the kind
+`color_match`) to each printer on Printers → Printer roles (0.36.4: no banner on Print). `makeit.choose` pre-selects only printers whose role takes the kind
 (`ROLE_RANK`: bases → Bases, Any, Flex; letters → Letters, Any, Flex), in that order; no role set = as before. The
 page: Print next skips letters on Bases printers and bases on Letters printers during the shift (at night: bases
-only, everywhere); fit tags from the estimate and the shift; **Before you leave** greedily gives each printer free
+only, everywhere); fit tags from the estimate and the shift; **Before you leave** (opens only on its button, 0.36.4) greedily gives each printer free
 before the shift ends the base plate whose estimate ends closest after the next start (fewest bases last); a
 morning list from done plates since the shift ended. Nothing starts without a person's Start print.
 
@@ -313,6 +339,12 @@ morning list from done plates since the shift ended. Nothing starts without a pe
 scaling, `_write` refuses what doesn't fit; plates of one kind only. `extras.base_suggestions`: base plates not
 started with 1–2 bases, sets that pass a cautious strip check (`_fits`: from each plate's preview footprints) with ≈
 time. `makeit.board` puts plates holding a clubbed order whose other names are made (`club_wait`) after Express.
+0.40 (owner): any plate not started merges — a batch's own, a fix plate, a split part (`divided`) or a merged plate
+again — bases with bases, letters with letters of one colour. Extra plates are read from their 3MF (pieces named
+`… · <order id>`); the sources get print job `merged`, so Split back (`unmerged`) returns exactly the plates merged
+(a merged plate comes back as it was and can be split back in turn); `verify.carrier_of` takes the newest active
+extra plate holding an item. Merge ideas (both kinds) include extra plates; extra rows carry their `preview` for
+`_fits`. Split back / Join back accept a plate back in its list (`unmerged`, `reprint`).
 
 **Clubbed orders made together (0.34, `clubbed.py`)** — `create_batch` runs `clubbed.whole` first: every other name
 of a ticked clubbed order that is to make (same product) joins the batch; while any name of it is in check_name the
@@ -764,9 +796,121 @@ snapstl.server:app --port 8320`.
 
 ---
 
+## MakerWorld busy (0.43.1, helper 2.7.2)
+
+MakerWorld sometimes answers Generate with "Sorry, it seems that the server is experiencing some issues. Please try
+again later." The helper (2.7.2) reads every message that appears after it pressed Generate ([role=alert],
+[role=status], toast / snackbar / notification / message elements; ones already on the page are ignored): words like
+"try again / experiencing / server / busy" → `MakerWorld busy: …`, any other fail / error / invalid / sorry →
+`MakerWorld: …`. After a busy, a time-out or a missing control it closes the messages, waits (60 s busy, 10 s else)
+and reloads the page. The app (`batches.store_busy`): a busy name goes back to the queue without using up a try,
+and the next name waits 1, 2, 4, 8, 10 minutes for busies in a row (`BUSY_WAIT_S`; reset by a download done); the
+download queue, the batch row and the sidebar say "MakerWorld busy … next name at HH:MM". Real failures still stop
+after `MAX_ATTEMPTS`.
+
+## The day plan (0.43, `today.plan`)
+
+`LEAVE_MIN` = 30: no day plate runs after 21:30 (owner: every printer free 21:30–22:00 for its night plate);
+a plate ending later is a night plate (`night` = ends after 21:30 or while nobody is there) and may start earlier
+(A1 3 bases from ~20:15 → 08:15). `plan(prs, tasks, now, sh, pp, ready)`: per connected printer, what it prints
+now (a board task or the print running; a print ending before the shift starts continues at 08:00), then base
+plates sized by `best_size` until its night plate; a letters printer prints letters until 21:30. `need` = bases
+those plates take, `ready` = bases on plates not started → `short`. `/api/today` adds `to_make`, `batches_coming`,
+`merge` (letters, day / prep), `merge_bases` (3 bases, prep / round): the board offers Make next batch (when short,
+nothing being made, orders to make), the merges and a split — each with a confirmation. Base plates start in
+`_rank` order (fix, Express, clubbed waiting, the rest of a split plate, then Print's order); `extras._priority`
+puts Express names (earliest first) and clubbed orders waiting for this name first on a split, each clubbed order's
+names together — the letters follow the same parts.
+
+## Spare base → letters only (0.42, `spares.use_base`)
+
+A base-only spare piece (exactly the same name) can stand in for an organizer's base. `use_base`: an order in a
+batch — its base item still to print (not started) leaves the plate it would print on (`_take_off`: a plate with
+nothing else to print gets print job `spare`, hidden like merged / divided; otherwise `extras._divide` writes a part
+with the others and the plate leaves the list; a merged plate or one holding other batches' bases is refused —
+Split back first), then a `good` check with note `spare base` (printed_on `spare:<uid>`) so the order is made once
+its letters are checked; the spare gets `used_by`. An order not in a batch yet: the spare is kept for it
+(`used_by`) and `apply_reserved` (called right after a batch is built, `batches.Manager`) does the same then — or
+puts the spare back in stock if the base is no longer to print. `undo_base`: spare back in stock; a base taken off
+gets a `base` check and a base fix plate. `base_offers` (Orders rows `spare_base`, Print base rows `spare_bases`)
+lists only orders whose base can still be saved. `verify.NOT_STARTED` includes `spare`.
+
+## Printer care (0.41, `printercare.py`)
+
+Bambuddy keeps the maintenance record (owner's choice): task types, print hours per printer, items per printer,
+perform + history (`/api/v1/maintenance/*`). `setup` (once, in the background at start — `printercare.json`
+marks it; Stats → Printer care → Set up again) makes our missing task types, assigns `TASKS` to the printers of
+their family (A1 / P1S), sets each one's interval (`custom_interval_hours`) and turns off Clean Build Plate (washed
+every print). Idempotent: a second run changes nothing; tasks we don't know are left alone. `/api/today` adds (via
+`server._care`, never failing the board): `care` = `cards(free printers)` in the day / prep only — first a **full
+service** per printer (every enabled task; `care_log` kind `full`), one a day, in `FIRST` order (A5, X8, A4, A3,
+A2, X7, then the rest); after it the tasks Bambuddy says are due, the long ones (≥ 500 h) on one printer a day.
+`POST /api/care/done` performs them in Bambuddy and logs them. `failures` = Bambuddy archives `failed` / `aborted`
+in the last 24 h without a reason here; `POST /api/care/failure` saves the reason (`print_failures`, '' = skipped)
+and PATCHes the archive's `failure_reason`. Stats → Printer care: `printer_stats` (print jobs done / failed per
+week from Monday, last full service / tasks, reasons in 30 days). The board beeps (Web Audio, loud; Sound on/off,
+this computer) when a new printer card or failed print appears.
+
+## Today's work (0.39, `today.py`)
+
+The first page, for the person at the printers (English only since 0.40; the strings live in `TD.en` in index.html).
+`GET /api/today` = `today.build(makeit_board())`: for every free printer (connected, not printing, no SnapSTL job
+waiting; `bed` = clear / check) one task in Print's own plate order. Name stands go to Flex first, then Letters
+printers; letter plates to Letters (then Flex, Any) printers by colour fit (`makeit.choose`), in the day only and
+only when they end by 21:30 (the shift's last half hour, 0.43). Every other free printer gets bases; `best_size` picks 1–3
+bases: the most bases per hour once the idle time after it is counted (ends while someone is there → 15 min,
+else the hours until the shift starts). Hours are rough, per piece (`per_piece`: median of print time ÷ pieces over
+30 days, per kind and printer model; `DEFAULT_H` with fewer than 5 prints) — Print's estimate uses them too
+(`per_piece` in `/api/makeit`). A bigger plate is split on Start (`today.start` → `extras.divide` → Start print);
+nothing is split while the bed is not confirmed clear. Letters printers take a 1-base plate in the day only when no
+letters wait, a full base plate from the night round on. `NightPrep` (thread; `SNAPSTL_NO_NIGHTPREP`) merges base
+plates (extras.base_suggestions, 3 bases only) from 2 h before the shift ends until there is a 3-base plate per
+connected printer, once a day. Phases: day, prep (−2 h), round (−1 h), night. The 0.36 Before you leave / Good
+morning panels and the night pills on Print were removed (owner: confusing).
+
+## ShopDeck partner API (0.37, `shopdeck.py`)
+
+Settings → ShopDeck: the App ID (partner portal → Apps; its redirection URL must be
+`http://127.0.0.1:<PORT>/api/shopdeck/callback`) → **Connect ShopDeck** → ShopDeck's consent screen → back to
+`/api/shopdeck/callback` with a code and the `state` SnapSTL made (checked, 30 minutes, once) → access key (90 days)
++ refresh token (180 days, one use), kept only in `shopdeck.json` (mode 600) on this computer and renewed 30 days
+before expiry; a dead refresh token disconnects and asks to Connect again. `POLLER` (every `poll_s`, default 300 s;
+every 6th time 35 days back, else 7) reads GET /orders in 7-day windows, 100 a page, into `shopdeck_live` (local,
+never shared) and, unless switched off, moves orders SnapSTL knows **forward only** (`forward`, `_RANK`) to the
+statuses the API names without doubt (`STATUS`: printed → PACK, packed → HANDOVER, dispatched → IN-TRANSIT,
+delivered, cancel_*, rto_*). `created` / `enqueued` are never applied — the warehouse showed ShopDeck uses `created`
+for PRINT, AWB EXPIRED and ACCEPTANCE PENDING alike (2026-11-26). The change goes through `ingest.live_status`: the
+report's stamp rule (`@<IST today>|<IST today>|<now>`), `status_state` and `_status_flags`, so the shared records,
+the tabs and the flags behave exactly as for a report. The API has no customisation, courier change or Regenerate.
+
+**Stats: labels and shipping (0.38, `stats.floor_days`, `stats.shipped_log`)**: the poller records in
+`floor_events` (local) the moment it first sees an order item cross into labelled (created/enqueued → printed or
+later) or picked up (→ dispatched or later) — only changes it saw happen, never what its first look finds. Stats
+shows per day: labels — all (distinct clubbed group or order from `floor_events`), labels from SnapSTL (`label_jobs`
+done, distinct key, by `printed_at`), parcels picked up and pieces — every product, from the report's Pickup Date in
+`shop_lines`, else the API's day; a report's pickup day always wins and nothing is counted twice. `/api/stats/shipped?day=`
+lists one day's parcels (order, product, pieces, name printed, customer); `&csv=1` downloads it.
+
+**Customisation bridge (0.37.1)** until ShopDeck's API has the customisation: a Claude scheduled task (on the
+owner's computer, "SnapSTL – ShopDeck orders bridge") queries ShopDeck's warehouse through Claude's ShopDeck
+connector and writes `shopdeck-bridge-<time>.csv` (report-shaped, first line contains `SnapSTL bridge`) into
+`<APP_DIR>/bridge-inbox`. `reportwatch.import_bridge` (every minute) imports it only after a sync worked, only if
+under 2 hours old, then files it in `done/` or `rejected/`. A file with the mark is always read by
+`ingest.ingest_bridge`, however it arrives (also Orders → Upload report): it **adds** orders SnapSTL doesn't have,
+still to make, with a complete customisation (name; organizer also colour) and nothing else — an order already here
+is never touched; no `files` row (not a report upload), no report rows / shop lines; status stamp
+`BRIDGE_STAMP` (`@0000-00-00|…`), the lowest there is, so any report, the API and the shared records' status rule
+always override it and the report freshness (`logistics_api.meta`) ignores it. New orders reach the shared records
+like a report's (offer: existing records keep their state and first values).
+
 ## Shipping labels from ShopDeck (0.33, `labels.py`, `helper/shopdeck.js`)
 
-Print → **Completed** → **Print label** (Settings → Logistics → **Shipping labels**, off by default). SnapSTL decides,
+Print → **Completed** (0.40: only names still waiting for a label; printed ones are on **Label printed**,
+split client-side by `tab` = `ship_it`; **Printed outside** = Label Generated with `label_by` "Printed outside
+SnapSTL · <staff>", Undo there for 7 days; `verify.doubt`: such a mark over 6 h old that the ShopDeck API, seen
+after it, still shows `created`/`enqueued` is listed in Completed again with a warning — nothing is changed;
+0.43.1: **Reprint label** = `labels.reprint_order`: the newest done job with a saved PDF whose parcel holds the order,
+printed again — no ShopDeck step) → **Print label** (Settings → Logistics → **Shipping labels**, off by default). SnapSTL decides,
 the SnapSTL Helper only operates ShopDeck's Process Orders page in the person's own signed-in Chrome.
 
 * **Parcel** (`labels.parcel`): the report lines kept on this computer (`shop_lines`) — a single order, or every

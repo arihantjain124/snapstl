@@ -224,6 +224,7 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
 .pdtable select{min-width:120px;padding:3px 6px}.pdtable td{vertical-align:middle}
 @media (max-width:800px){.app{grid-template-columns:minmax(0,1fr)}nav#tabs{flex-wrap:wrap}.hint code,.callout code{word-break:break-all}.toolbar{flex-wrap:wrap}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px}
   nav#tabs{flex-direction:row}nav#tabs button{width:auto;padding:6px 9px}.side .foot{margin:0;flex-direction:row;flex-wrap:wrap}.health{flex-direction:row;flex-wrap:wrap;border:0;padding:0}.bar{display:none}}
+.tdtask{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;flex-wrap:wrap}.tdtask .pn{font-size:22px;font-weight:700;min-width:110px}.tdtask .what{flex:1;min-width:240px;font-size:15px;line-height:1.5}.tdtask .go{font-size:16px;padding:10px 18px}.tdtask.night{border-color:var(--accent);background:var(--infobg)}.tdtask .step{display:inline-block;background:var(--chip);border-radius:8px;padding:1px 8px;margin-right:6px;font-size:13px}.tdgrid{display:flex;gap:12px;flex-wrap:wrap}.tdgrid .tdbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:220px;flex:1}.tdgrid .tdbox b{font-size:26px;display:block}.tdphase{font-size:15px;margin:6px 0 0}.tdcare{border:1px dashed var(--warn);background:var(--warnbg);border-radius:10px;padding:8px 10px;margin:6px 0}.tdcare li{margin:3px 0}.tdtask.fail{border-color:var(--err)}.tdreasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tdslot{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font-size:13px;white-space:nowrap}.tdslot.now{background:var(--chip)}.tdslot.night{border-color:var(--accent);background:var(--infobg)}.tdreasons button{font-size:14px;padding:8px 12px}.seg button.on{background:var(--accent);color:#fff}
 .mkplan{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.mkplan table td{vertical-align:top}.rtag{font-size:11px;padding:1px 6px;border-radius:8px;background:var(--chip);margin-left:4px}.rtag.letters{background:var(--infobg);color:var(--accent)}.rtag.bases{background:var(--okbg);color:var(--ok)}.rtag.flex{background:var(--warnbg);color:var(--warn)}
 .ask{color:var(--warn);font-size:12px;font-weight:600;margin-top:3px;max-width:240px}tr.asking td{background:var(--warnbg)}
 .adhoc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.adhocrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.adhocrow label{display:flex;flex-direction:column;gap:4px;font-size:12px;min-width:0;flex:1 1 140px;margin:0}.adhocrow label.grow{flex:2 1 200px}.adhocrow input{width:100%;box-sizing:border-box}
@@ -244,6 +245,7 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
 <aside class="side">
   <h1>SnapSTL<small>Name organizer plates</small><small id="pcname" class="pc"></small></h1>
   <nav id="tabs">
+    <button data-t="today"><span class="ic">★</span>Today's work</button>
     <button data-t="orders" class="on"><span class="ic">▤</span>Pending Orders</button>
     <button data-t="history"><span class="ic">◷</span>Order History</button>
     <button data-t="models"><span class="ic">◇</span>Models</button>
@@ -388,9 +390,8 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
 
 <section id="t-makeit" hidden>
   <div class="card">
-    <div class="toolbar"><h2 style="margin:0">Print</h2><span class="grow hint" id="mkinfo"></span><button class="small" id="slp_all" title="Queue every waiting plate for slicing, each with the profiles of the printer chosen for it">Slice all waiting</button><button class="small" id="mkplanbtn" title="Plan the night: an overnight base plate for every printer">Before you leave</button><button class="small" id="mkrefresh">Refresh</button><label class="hint" style="display:flex;gap:4px;align-items:center;margin:0" title="A sound and a notice when a printer finishes or fails"><input type="checkbox" id="pralertson"> Alerts</label><button class="small" id="mkbbrefresh" title="Ask every printer (through Bambuddy) to report its status and filament again — e.g. after changing a spool">Refresh from Bambuddy</button><a class="btn small" id="bbopen" target="_blank" rel="noopener" hidden>Open Bambuddy</a></div>
+    <div class="toolbar"><h2 style="margin:0">Print</h2><span class="grow hint" id="mkinfo"></span><button class="small" id="slp_all" title="Queue every waiting plate for slicing, each with the profiles of the printer chosen for it">Slice all waiting</button><button class="small" id="mkrefresh">Refresh</button><label class="hint" style="display:flex;gap:4px;align-items:center;margin:0" title="A sound and a notice when a printer finishes or fails"><input type="checkbox" id="pralertson"> Alerts</label><button class="small" id="mkbbrefresh" title="Ask every printer (through Bambuddy) to report its status and filament again — e.g. after changing a spool">Refresh from Bambuddy</button><a class="btn small" id="bbopen" target="_blank" rel="noopener" hidden>Open Bambuddy</a></div>
     <div id="mknow"></div><div class="msgs" id="mkmsgs"></div><div class="msgs" id="mknote"></div><div class="hint" id="slp_allmsg"></div>
-    <div id="mkslots"></div><div id="mkmorning"></div><div id="mkplan" hidden></div>
     <div id="mkready"></div>
     <div class="chips" id="mktabs"></div>
     <div class="chips" id="mktabs2" hidden></div>
@@ -398,7 +399,7 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
       <p class="hint">Base plates of your built batches, printed in white. A printer is pre-selected — the next <b>available</b> one whose loaded filament is closest to white, with the most left — and under it the <b>filament slot</b> it prints from (✓ same colour, ≈ close). You can pick any printer and any loaded slot. <b>Slice</b> shows if the plate is sliced for that printer's model. <b>Options</b> start from the printer's print defaults (Slicing); change them for one plate here. Nothing prints until you press <b>Start print</b>.</p>
       <div class="toolbar" style="margin:0 0 6px"><div class="chips" id="mkbsub" style="margin:0"></div><span class="grow"></span><input type="search" id="mkbq" placeholder="Search name, order or batch" autocomplete="off" style="max-width:240px"></div>
       <div id="mkb-todo"><div class="dlabelbar" id="mkbmergebar" hidden></div><div class="tw"><table class="mktable"><thead><tr><th>Batch</th><th>Plate</th><th>Printer</th><th>Slice</th><th>Options</th><th>Status</th><th></th></tr></thead><tbody id="mkbases"></tbody></table></div>
-        <div id="mkbmergewrap" hidden style="margin-top:14px"><h3 style="margin:0 0 4px">Available to merge</h3><p class="hint" style="margin:0 0 6px">Base plates not started with room for more, in sets of up to 3 bases that look like they fit on one plate (Merge checks it for real — no scaling). A 3-base plate takes about 10 hours: a good overnight plate.</p><div id="mkbmerge"></div></div>
+        <div id="mkbmergewrap" hidden style="margin-top:14px"><h3 style="margin:0 0 4px">Available to merge</h3><p class="hint" style="margin:0 0 6px">Base plates not started with room for more (split parts, merged and fix plates too), in sets of up to 3 bases that look like they fit on one plate (Merge checks it for real — no scaling). A 3-base plate takes about 10 hours: a good overnight plate.</p><div id="mkbmerge"></div></div>
         <p class="hint"><a href="#" data-mkremoved>Removed plates</a></p></div>
       <div id="mkb-run" hidden><p class="hint">Base plates on their way to a printer or printing now. When the print is done the plate moves to <b>Printed</b>.</p><div class="tw"><table><thead><tr><th>Batch</th><th>Plate</th><th>Printer</th><th>Status</th></tr></thead><tbody id="mkbrun"></tbody></table></div></div>
       <div id="mkb-done" hidden><p class="hint">Base plates already printed whose names are still being made, newest first. <b>Letters</b> says how many of their letters are printed.</p><div class="tw"><table><thead><tr><th>Batch</th><th>Plate</th><th>Printer</th><th>Printed</th><th>Letters</th><th></th></tr></thead><tbody id="mkbdone"></tbody></table></div></div>
@@ -412,7 +413,7 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
       <div class="dlabelbar" id="mkmergebar" hidden></div>
       <div class="toolbar" style="margin:0 0 6px"><label class="hint" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="mkbycolor"> Group by colour (load one spool, print every plate of that colour)</label></div>
       <div class="tw"><table class="mktable"><thead><tr><th>Batch</th><th>Colour</th><th>Plate</th><th>Printer</th><th>Slice</th><th>Options</th><th>Status</th><th></th></tr></thead><tbody id="mknames"></tbody></table></div>
-      <div id="mkmergewrap" hidden style="margin-top:14px"><h3 style="margin:0 0 4px">Available to merge</h3><p class="hint" style="margin:0 0 6px">Letter plates of one colour <b>whose bases are already printed</b>, that fit on one plate (up to 3 names). Check the names before you merge — the single plates leave the list. Press once and wait for “Merged”.</p><div id="mkmerge"></div></div>
+      <div id="mkmergewrap" hidden style="margin-top:14px"><h3 style="margin:0 0 4px">Available to merge</h3><p class="hint" style="margin:0 0 6px">Letter plates of one colour (split parts, merged and fix plates too) <b>whose bases are already printed</b>, that fit on one plate (up to 3 names). Check the names before you merge — the single plates leave the list. Press once and wait for “Merged”.</p><div id="mkmerge"></div></div>
       <p class="hint"><a href="#" data-mkremoved>Removed plates</a></p>
       </div>
       <div id="mkl-run" hidden><p class="hint">Letter plates on their way to a printer or printing now. When the print is done the plate moves to <b>Printed</b>.</p><div class="tw"><table><thead><tr><th>Batch</th><th>Colour</th><th>Plate</th><th>Printer</th><th>Status</th></tr></thead><tbody id="mklrun"></tbody></table></div></div>
@@ -427,16 +428,21 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
       <div id="mks-done" hidden><p class="hint">Name stand plates printed and not all checked yet, newest first. A whole plate that came out wrong: <b>Whole plate failed…</b> sends it back to print.</p><div class="tw"><table><thead><tr><th>Batch</th><th>Colours</th><th>Plate</th><th>Printer</th><th>Printed</th><th></th></tr></thead><tbody id="mksdone"></tbody></table></div></div>
     </div>
     <div id="mk-verify" class="mkpane" hidden>
-      <p class="hint">One card per name, once its <b>letters and its base are both printed</b>: put them together, look at both, and mark each <b>Good</b> or what is wrong. <b>Confirm – ready to pack</b> sends the order to Completed. Spoiled letters, a spoiled name, a wrong colour or a broken base get a small <b>Fix</b> plate (same size, only what is spoiled) at the top of Bases / Letters. <b>Whole plate failed…</b> sends a whole printed plate back to print. Every check is saved under the person who typed their PIN.</p>
+      <p class="hint">One card per name, once its <b>letters and its base are both printed</b>: put them together, look at both, and mark each <b>Good</b> or what is wrong. <b>Confirm – ready to pack</b> sends the order to Completed. Spoiled letters, a spoiled name, a wrong colour or a broken base get a small <b>Fix</b> plate (same size, only what is spoiled) at the top of Bases / Letters. <b>Whole plate failed…</b> sends a whole printed plate back to print. Every check is saved under the person chosen in <b>Checked by</b>.</p>
       <div class="toolbar" style="margin:0 0 8px" id="vwho"></div>
       <div class="toolbar" style="margin:0 0 8px"><input type="search" id="vq" placeholder="Search name or order" autocomplete="off" style="max-width:240px"><span class="grow"></span><span class="hint" id="vinfo"></span></div>
       <div id="mkverify"></div>
     </div>
     <div id="mk-completed" class="mkpane" hidden>
-      <p class="hint">Names checked good and not shipped yet, with who checked them. <b>Print label</b> (when shipping labels are on in Settings → Logistics) changes the courier on ShopDeck, gets the new label and prints it — keep ShopDeck's Process Orders open in Chrome. Tick rows and press <b>Packing slip</b> to print a list for packing. <b>Found a problem</b> (e.g. noticed while packing) makes a fix plate and takes the order back to Printing.</p>
+      <p class="hint">Names checked good <b>waiting for their label</b>, with who checked them (a printed label moves the name to <b>Label printed</b>). <b>Printed outside</b>: the label was made somewhere else (ShopDeck website, phone) — the name moves to Label printed; Undo there for 7 days. <b>Print label</b> (when shipping labels are on in Settings → Logistics) changes the courier on ShopDeck, gets the new label and prints it — keep ShopDeck's Process Orders open in Chrome. Tick rows and press <b>Packing slip</b> to print a list for packing. <b>Found a problem</b> (e.g. noticed while packing) makes a fix plate and takes the order back to Printing.</p>
       <div class="toolbar" style="margin:0 0 6px"><select id="cdays" style="max-width:160px"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="0">All</option></select><input id="csearch" placeholder="Search name or order" style="max-width:220px"><span class="grow"></span><button class="small" id="cslip">Packing slip</button></div>
       <div class="msgs" id="lbmsg"></div>
-      <div class="tw"><table><thead><tr><th><input type="checkbox" id="call" title="Tick all shown"></th><th>Name</th><th>Order</th><th>Batch</th><th>Printer</th><th>Checked by</th><th>When</th><th>Label</th><th></th></tr></thead><tbody id="mkdone"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th><input type="checkbox" id="call" title="Tick all shown"></th><th>Name</th><th>Order</th><th>Batch</th><th>Printer</th><th>Checked by</th><th>When</th><th>Label</th><th></th><th></th></tr></thead><tbody id="mkdone"></tbody></table></div>
+    </div>
+    <div id="mk-labelled" class="mkpane" hidden>
+      <p class="hint">Names whose label is printed, newest first: printed by SnapSTL, on ShopDeck (seen through the ShopDeck connection), or marked <b>Printed outside</b>. A wrong <b>Printed outside</b> mark can be undone here for 7 days — the name goes back to Completed. <b>Reprint label</b> prints the label SnapSTL saved once more (lost, stuck on the wrong parcel, printer jam) — nothing changes on ShopDeck; a label made outside SnapSTL is printed again on ShopDeck (Pack → Label).</p>
+      <div class="toolbar" style="margin:0 0 6px"><select id="ldays" style="max-width:160px"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="0">All</option></select><input id="lsearch" placeholder="Search name or order" style="max-width:220px"></div>
+      <div class="tw"><table><thead><tr><th>Name</th><th>Order</th><th>Checked by</th><th>Label printed</th><th>How</th><th></th></tr></thead><tbody id="mklabelled"></tbody></table></div>
     </div>
     <div id="mk-removed" class="mkpane" hidden>
       <p class="hint" id="mkrmback"><a href="#" data-mkback2>← Back to To print</a></p><p class="hint">Plates taken off To print. Nothing was deleted — <b>Put back</b> returns a plate to its list; <b>Printed by hand</b> sends it to Verify. A plate leaves this list once its orders are packed, shipped or cancelled.</p>
@@ -646,7 +652,7 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
   </div>
   <div class="card" id="rolecard">
     <div class="toolbar"><h2 style="margin:0">Printer roles and AMS colours</h2><span class="grow hint" id="rolemsg"></span><button class="small primary" id="rolesave">Save</button></div>
-    <p class="hint">What each printer is for. <b>Bases</b>: stays on white, gets base plates. <b>Letters</b>: keeps the common letter colours in its AMS (the slots below), gets letter plates during the shift — staff watch these. <b>Flex</b>: bases, and letters in the rare colours. <b>Any</b>: no role. Print pre-selects printers by role; at night every printer prints a base plate (Print → <b>Before you leave</b>). A slot that doesn't hold its planned colour shows in red here and on Print. Change roles any time.</p>
+    <p class="hint">What each printer is for. <b>Bases</b>: stays on white, gets base plates. <b>Letters</b>: keeps the common letter colours in its AMS (the slots below), gets letter plates during the shift — staff watch these. <b>Flex</b>: bases, and letters in the rare colours. <b>Any</b>: no role. Print pre-selects printers by role; at night every printer prints a base plate (<b>Today's work</b> gives it). A slot that doesn't hold its planned colour shows in red here. Change roles any time.</p>
     <div class="toolbar"><label style="margin:0">Shift from <input type="time" id="shstart" style="max-width:120px"></label><label style="margin:0">to <input type="time" id="shend" style="max-width:120px"></label><span class="hint">someone is at the printers — Print plans the night around it</span></div>
     <datalist id="slotcolors"></datalist>
     <div class="tw"><table><thead><tr><th>Printer</th><th>Role</th><th>Slot 1</th><th>Slot 2</th><th>Slot 3</th><th>Slot 4</th><th>Loaded now</th></tr></thead><tbody id="roles"><tr><td colspan="7" class="hint">Loading…</td></tr></tbody></table></div>
@@ -931,11 +937,14 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
     </div>
     <div class="card">
       <h2>Shipping labels (ShopDeck)</h2>
-      <p class="hint">Print → Completed → <b>Print label</b>: the SnapSTL Helper in Chrome finds the order on ShopDeck's Process Orders page (Expired AWB orders are regenerated first), changes the courier to the first one offered from the list below, waits, presses Label; SnapSTL checks the label (order, AWB, items, names) and prints it. Keep ShopDeck open and signed in in Chrome; the helper never signs in.</p>
+      <p class="hint">Print → Completed → <b>Print label</b>: the SnapSTL Helper in Chrome finds the order on ShopDeck's Process Orders page (Expired AWB orders are regenerated first — Re-Generate AWB is confirmed — and keep their courier when it is already the first in the list), changes the courier to the first one offered from the list below, waits, presses Label (a label that still has the old AWB is downloaded again from Pack after a wait; an order already in Pack gets its label there, switched to the first courier only when Logistic offers it); SnapSTL checks the label (order, AWB, items, names) and prints it. Keep ShopDeck open and signed in in Chrome; the helper never signs in.</p>
       <label class="check"><input type="checkbox" id="lb_on"> Shipping labels on</label>
       <div class="grid2">
         <label>Label printer<input id="lb_printer" list="lb_printers" placeholder="iDPRT SP410BT"><datalist id="lb_printers"></datalist></label>
         <label>Wait after the courier change (seconds)<input id="lb_wait" type="number" min="0" max="600" step="1"></label>
+        <label>Wait after Regenerate (seconds)<input id="lb_regen_wait" type="number" min="0" max="600" step="1"></label>
+        <label>Old label: wait before Pack (seconds)<input id="lb_pack_wait" type="number" min="0" max="600" step="1"></label>
+        <label>Old label: tries from Pack<input id="lb_pack_tries" type="number" min="0" max="10" step="1"></label>
         <label>Courier order (first offered wins)<input id="lb_couriers" placeholder="BLUEDART_AIR, BLUEDART_SURFACE, DELHIVERY_SURFACE, XPRESSBEES"></label>
         <label>SumatraPDF (empty = find it)<input id="lb_sumatra" placeholder="C:\Users\…\SumatraPDF.exe"></label>
       </div>
@@ -944,13 +953,19 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
     </div>
   </div>
 
+  <div class="sec" data-sec="shopdeck" hidden>
+    <p class="intro"><b>Live order status from ShopDeck</b> (its partner API), between reports: orders that ShopDeck shows as printed, packed, shipped, delivered, cancelled or returned move here within minutes. Orders only ever move forward, and only to those statuses — whether an order still needs making, accepting or a new AWB still comes from the report. Names and colours still come from the report (ShopDeck's API doesn't have them). Only this computer holds the connection; the others get the statuses through the shared records.</p>
+    <div class="card"><h2>ShopDeck API</h2><div id="sdbox"><p class="hint">Loading…</p></div><div class="msgs" id="sdmsg"></div></div>
+    <div class="card"><h2>Names and colours before the report (bridge)</h2><p class="hint">A scheduled Claude task reads new orders with their names and colours from ShopDeck (Claude's ShopDeck connector) and drops a file into the folder below; SnapSTL adds only orders it doesn't have yet, still to make, with a complete name (and colour). It never changes an order that is already here — the report and the live status above keep doing that, and the next report always wins.</p><div id="sdbridge"></div></div>
+    <div class="card" id="sdchcard" hidden><h2>Latest status changes</h2><div class="tw"><table><thead><tr><th>Order</th><th>From</th><th>To</th><th>When</th></tr></thead><tbody id="sdch"></tbody></table></div></div>
+  </div>
+
   <div class="sec" data-sec="staff" hidden>
-    <p class="intro">The people who check prints on <b>Print → Verify</b>. Each has a 4-digit <b>PIN</b>: they type it on Verify, so every check is saved under the person who really did it. Names and PINs are shared with every computer (PINs only as a scrambled code). Changes here need the <b>owner PIN</b>.</p>
-    <div class="card"><h2>Owner PIN</h2><div id="stowner"></div></div>
+    <p class="intro">The people who check prints on <b>Print → Verify</b>: they choose their name in <b>Checked by</b>, and every check is saved under it. Shared with every computer.</p>
     <div class="card">
-      <div class="toolbar"><h2 style="margin:0">Staff</h2><span class="grow hint" id="stinfo"></span></div>
-      <div class="toolbar"><input id="stname" placeholder="Name" maxlength="60" style="max-width:200px"><input id="stpin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="PIN (4 digits)" style="max-width:140px"><button class="primary" id="stadd">Add person</button></div>
-      <div class="tw"><table><thead><tr><th>Name</th><th>PIN</th><th></th></tr></thead><tbody id="strows"></tbody></table></div>
+      <div class="toolbar"><h2 style="margin:0">Staff</h2></div>
+      <div class="toolbar"><input id="stname" placeholder="Name" maxlength="60" style="max-width:200px"><button class="primary" id="stadd">Add person</button></div>
+      <div class="tw"><table><thead><tr><th>Name</th><th></th></tr></thead><tbody id="strows"></tbody></table></div>
       <div class="msgs" id="stmsg"></div>
     </div>
   </div>
@@ -977,6 +992,12 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
     <div class="stiles" id="sttiles"></div>
   </div>
   <div class="card"><h3 style="margin-top:0">Made per day and new orders per day</h3><p class="hint">Made = base and letters checked good (counted since checks started on 18 Nov 2026). When the green bars are shorter than the grey ones, the backlog grows.</p><div id="stchart"></div></div>
+  <div class="card"><h3 style="margin-top:0">Labels and shipping per day</h3><p class="hint"><b>Labels — all</b>: every label made on ShopDeck, by anyone (seen live through the ShopDeck connection, counted from <span id="stlabsince">when it was connected</span>). <b>From SnapSTL</b>: labels made with SnapSTL's Print label button. <b>Shipped</b>: parcels the courier picked up and the pieces in them, every product (the report's pickup date; between reports, what ShopDeck shows live). A clubbed order is one parcel. Press <b>Names</b> for the day's list; any older day: pick a date.</p>
+    <div class="toolbar"><label for="stshipday" style="margin:0">Shipped on</label><input type="date" id="stshipday" style="max-width:170px"><button class="small" id="stshipopen">Show</button></div>
+    <div class="tw"><table><thead><tr><th>Day</th><th style="text-align:right">Labels — all</th><th style="text-align:right">From SnapSTL</th><th style="text-align:right">Parcels picked up</th><th style="text-align:right">Pieces shipped</th><th></th></tr></thead><tbody id="stfloor"></tbody></table></div>
+    <div id="stshiplog"></div></div>
+  <div class="card"><h3 style="margin-top:0">Printer care</h3><p class="hint">Per printer: plates printed and failed per week (from Monday), when its full service and its last maintenance were done (ticked on Today's work; Bambuddy keeps the record and the print hours), and why prints failed in the last 30 days. <span id="stcarestate"></span></p>
+    <div class="tw"><table><thead><tr id="stcarehead"></tr></thead><tbody id="stcare"></tbody></table></div></div>
   <div class="grid2">
     <div class="card"><h3 style="margin-top:0">Printers</h3><div class="tw"><table><thead><tr><th>Printer</th><th style="text-align:right">Plates printed</th><th style="text-align:right">Failed</th><th style="text-align:right">Hours printing</th><th>Last used</th></tr></thead><tbody id="stprinters"></tbody></table></div><p class="hint">Hours printing are counted from 0.26 on.</p></div>
     <div class="card"><h3 style="margin-top:0">Checked by</h3><div class="tw"><table><thead><tr><th>Person</th><th style="text-align:right">Parts good</th><th style="text-align:right">Problems found</th><th style="text-align:right">Orders</th></tr></thead><tbody id="stcheckers"></tbody></table></div></div>
@@ -986,6 +1007,21 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
 </section>
 
 
+
+<section id="t-today" hidden>
+  <div class="card">
+    <div class="toolbar"><h2 style="margin:0" id="tdtitle">Today's work</h2><span class="pill info" id="tdphase"></span><span class="grow hint" id="tdclock"></span>
+      <button class="small" id="tdsound" title="A loud sound when a printer becomes free or a print fails (this computer)"></button><button class="small" id="tdrefresh"></button></div>
+    <p class="tdphase" id="tdphasetext"></p>
+    <div id="tdnight"></div>
+  </div>
+  <div class="card" id="tdfailcard" hidden><h2 style="margin-top:0">Why did it fail?</h2><p class="hint">One tap per failed print — it shows which printer needs which fix.</p><div id="tdfail"></div></div>
+  <div class="card"><h2 style="margin-top:0" id="tdnowh"></h2><div id="tdtasks"></div><div class="msgs" id="tdmsg"></div><p class="hint" id="tdcarewait"></p></div>
+  <div class="card" id="tdactcard" hidden><h2 style="margin-top:0">Plates to get ready</h2><div id="tdact"></div></div>
+  <div class="card"><h2 style="margin-top:0">Day plan</h2><p class="hint" id="tdplanh"></p><div class="tw"><table><thead><tr><th>Printer</th><th>Now → then → night plate</th></tr></thead><tbody id="tdplan"></tbody></table></div></div>
+  <div class="card"><h2 style="margin-top:0" id="tdotherh"></h2><div id="tdother" class="tdgrid"></div></div>
+  <div class="card"><h2 style="margin-top:0" id="tdnexth"></h2><div class="tw"><table><thead><tr><th id="tdthp"></th><th id="tdths"></th><th id="tdthe"></th></tr></thead><tbody id="tdnext"></tbody></table></div></div>
+</section>
 
 <section id="t-help" class="help" hidden>
   <div class="card">
@@ -1035,7 +1071,7 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
 
   <div class="card" id="h-batches">
     <h2>Batches (on Print)</h2>
-    <p>Since 0.35 batches are on <b>Print → Batches</b> (the last chip), with the <b>Download queue</b> under them. A batch still downloading or building shows at the top of Print as <b>Getting ready</b> (with <b>Queue download</b> / <b>Queue build</b> when it waits for you, and <b>Open</b>); once its plates are built they show under <b>To print</b> for their product. The batch number on a plate or an order opens it.</p>
+    <p>Since 0.35 batches are on <b>Print → Batches</b> (the last chip), with the <b>Download queue</b> under them. Since 0.36.1 a new batch (Create batch or Make next batch) downloads its models and builds its plates by itself. Batches on their way show at the top of Print as one <b>Getting ready</b> line (how many, how many names, ready / downloading / building); <b>Show batches</b> lists them, a batch that needs you (a failed model or build) always shows in red with <b>Open</b>. <b>Build together</b> puts small batches waiting with their models ready into one batch per product — fuller plates, nothing downloaded again. Once built, plates show under <b>To print</b> for their product. The batch number on a plate or an order opens it.</p>
     <table>
       <tr><th>Status</th><th>Meaning</th><th>What to do</th></tr>
       <tr><td>Created — not queued</td><td>Orders are reserved; nothing happens until you queue it.</td><td><b>Queue download</b> (or Cancel)</td></tr>
@@ -1088,8 +1124,8 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
     <p><b>By product (0.35):</b> <b>Custom Organizer</b> (Bases / Letters, each To print · Printing · Printed) · <b>GTA</b> · <b>Harry Potter</b> · <b>Barbie</b> (To print · Printing · Printed) · <b>Verify</b> and <b>Completed</b> (product chips; search finds any order ID) · <b>Batches</b>. <b>Removed plates</b> is a link under each To print list.</p>
     <p><b>Print time:</b> under the printer picked, <i>≈ 6 h 40 m · ready ~9:15 pm</i> — learned from the prints already done (at 124 %, scaled to the speed chosen), counted from when that printer finishes its current print. A printer uses its own figures from 10 prints of a kind, else its model's, else every printer's; until a product has a few prints it says so. Stats → <b>Print time per letter</b> shows each printer's figures.</p>
     <p><b>Printer roles (0.36, Printers → Printer roles and AMS colours):</b> <b>Bases</b> printers stay on white and get base plates; <b>Letters</b> printers keep the common letter colours in their AMS slots and get letter plates during the shift; <b>Flex</b> takes bases and the rare letter colours; <b>Any</b> = no role. Print pre-selects printers by role and <b>Print next</b> follows it. A slot not holding its planned colour shows in red. Letter colours no Letters printer has loaded are listed on Letters (load them on the Flex printer).</p>
-    <p><b>The shift and the night (0.36):</b> set when someone is at the printers (default 8:00–22:00). Under the time of a base plate: <i>done before 22:00</i>, <i>overnight plate</i>, or in red <i>ends at night, then idle ~6 h</i> — start that one in the evening instead. <b>Before you leave</b> (shown from 4 hours before the shift ends, or press the button) gives every printer — letters printers too — a base plate that finishes around the morning, with <b>Start print</b> once it's free; it says when plates are short (merge bases or Make next batch). In the morning Print lists what printed overnight and which beds to clear.</p>
-    <p><b>Merging base plates:</b> tick base plates not started (up to 3 bases) and <b>Merge onto one plate</b> — no scaling; refused when they don't fit on the bed. <b>Available to merge</b> suggests sets that look like they fit, with the time (≈ 8 h or more: a good overnight plate). <b>Split back</b> undoes it before printing. A plate holding a clubbed order whose other names are already made says <i>print this now</i>.</p>
+    <p><b>Today's work (0.39):</b> the first page, for the person at the printers. It lists what to do now, top to bottom: which printer to clear and which plate to start, with one <b>Start</b> button. Base plates are sized so they end while someone is here (the shift, Printers → Printer roles, default 8:00–22:00): about 2 bases in the day, 3 at night; a bigger plate is split by itself. Letters printers get letter plates in the day and a base plate at night; X1 (Flex) gets name stands first. From 2 hours before the shift ends, small base plates are merged into 3-base night plates by themselves; in the last hour every free printer gets its night plate. Times are rough, per piece (≈3.3 h per base on P1S, ≈4 h on A1, from the prints of the last 30 days).</p>
+    <p><b>Merging base plates:</b> tick base plates not started (up to 3 bases) — any kind: a batch's own, a split part, a merged or a fix plate (0.40) and <b>Merge onto one plate</b> — no scaling; refused when they don't fit on the bed. <b>Available to merge</b> suggests sets that look like they fit, with the time (≈ 8 h or more: a good overnight plate). <b>Split back</b> undoes it before printing. A plate holding a clubbed order whose other names are already made says <i>print this now</i>.</p>
     <p><b>Bambuddy</b>, the open-source print-farm manager, runs on one Windows computer (as a service, with only its slicer service in Docker), for every SnapSTL computer (set up with <code>bambuddy-server.ps1</code>). Each SnapSTL connects to it in <b>Settings → Connections</b> with that computer's address, e.g. <code>http://192.168.1.50:8000</code> — the sidebar's <b>IP address</b> line on the Bambuddy computer shows and copies it. Bambuddy is connected to your Bambu printers and keeps a queue per printer.</p>
     <p>If Bambuddy, Docker, the slicer service or OctoEverywhere stops, open SnapSTL on the Bambuddy computer: <b>Settings → Connections → This Bambuddy computer — external services</b> shows each one. <b>Check now</b> looks again, <b>Start</b> starts whatever is down (choose Yes if Windows asks), each has its own <b>Restart</b>, and <b>Restart all</b> restarts Bambuddy, the slicer and OctoEverywhere (Docker has its own Restart). <b>Keep running</b> (on by default) starts what stopped by itself every minute; it never restarts anything that's running.</p>
     <ol>
@@ -1100,10 +1136,10 @@ details.kvd>summary{cursor:pointer;font-size:12.5px;padding:3px 0}details.kvd{ma
     </ol>
     <p><b>Print</b> (sidebar) shows on top the printers <b>free for the next print</b> (with the colours loaded) and beds to clear, and has <b>Refresh from Bambuddy</b>. It has five lists. <b>Bases</b>: <i>To print</i> — every base plate still to print, with the next <b>available</b> printer and its best-matching filament slot already chosen; <i>Printed</i> — base plates printed whose letters aren't all printed yet. <b>Letters</b> (the names): every letter plate with its colour, first those whose <b>base is printed</b> (print these now), then those whose base is still to print; a printer and the slot closest to that colour are pre-selected. Both lists have a search (name, order ID or batch). Any printer and any loaded slot can be chosen — the slot is what the print uses. <b>Fix</b> plates (only what was spoiled) are listed first.</p>
     <ul>
-      <li><b>Merge</b> (Letters): tick letter plates of one colour that aren't started — fix plates too — up to 3 names in all, and press <b>Merge onto one plate</b> (other colours can't be ticked; more than 3 names is refused). Under the list, <b>Available to merge</b> suggests plates whose bases are already printed; ticking a plate whose base isn’t printed asks first. Merge runs once per press (a second press is refused). <b>Remove</b> works on every plate, merged and split ones too. The names keep their size (no scaling) and go onto one new plate in the newest batch's <code>Merged/</code> folder; the single plates leave the list. <b>Split back</b> returns them while the merged plate isn't started. <b>Group by colour</b> lists every name plate by colour, so one spool can print them all.</li>
+      <li><b>Merge</b> (Letters): tick letter plates of one colour that aren't started — fix plates, split parts and merged plates too (a merged plate merged again: Split back returns it as it was) — up to 3 names in all, and press <b>Merge onto one plate</b> (other colours can't be ticked; more than 3 names is refused). Under the list, <b>Available to merge</b> suggests plates whose bases are already printed; ticking a plate whose base isn’t printed asks first. Merge runs once per press (a second press is refused). <b>Remove</b> works on every plate, merged and split ones too. The names keep their size (no scaling) and go onto one new plate in the newest batch's <code>Merged/</code> folder; the single plates leave the list. <b>Split back</b> returns them while the merged plate isn't started. <b>Group by colour</b> lists every name plate by colour, so one spool can print them all.</li>
       <li><b>Print label</b> (Completed; Settings → Logistics → Shipping labels): keep ShopDeck's Process Orders open and signed in in Chrome (the Helper brings it to the front while the label is made, then goes back). The SnapSTL Helper finds the order (an expired AWB is regenerated first), changes the courier to the first one offered from the list, waits a minute and presses Label; SnapSTL prints the label only if it matches the order exactly (order, AWB, items, names). A parcel with other products asks whether all items are ready. Sign-in needed → sign in, then <b>Continue</b>. Anything unexpected stops with the reason.</li>
       <li><b>Split</b> (Bases or Letters, not started): choose how many go on each part (e.g. 2 + 1); same size, saved in <code>Split/</code>. Splitting a <b>bases</b> plate splits its letter plates the same way, so the letters of each base part are on their own plate and can be printed once that base is done (a letter plate already started, printed, merged or split is left as it is). <b>Join back</b> on the bases joins those letters back too while nothing is started.</li>
-      <li><b>Verify</b>: one card per name, once its letters and its base are both printed (Bambu reports them printed) — nothing goes straight to packing. Type your <b>PIN</b> once (<b>Done / switch person</b> when you leave; signed out after 30 minutes without a check): every check is saved under you. The owner gives each person a PIN in <b>Settings → Staff</b>; until anyone has a PIN, choose the name instead. Put the letters with their base and mark each: <b>Good</b>, <b>Letter(s) spoiled</b> (tap the spoiled letters on the picture), <b>Whole name spoiled</b>, <b>Wrong colour</b> or <b>Base broken or warped</b>, then <b>Confirm – ready to pack</b> (or <b>Save – send problems for reprint</b>) — a <i>Saving…</i> screen covers the card until it's done (a second press saves nothing twice). Each problem gets a small <b>Fix</b> plate with only what was spoiled, at the same size, at the top of Bases / Letters; it's printed and checked like any plate. <b>Whole plate failed…</b> (on a card, or in Bases → Printed / Letters → Printed) sends a whole printed plate back to print. A name fixed twice before shows a warning to check the model. An order moves to <b>Orders → Printed – pack it</b> only when its base and its name are both checked good; until then Orders shows <i>Printed – waiting for check</i>. Everything printed before 0.24 counts as checked (<i>Before 0.24</i>).</li>
+      <li><b>Verify</b>: one card per name, once its letters and its base are both printed (Bambu reports them printed) — nothing goes straight to packing. Choose your name in <b>Checked by</b> (people are added in <b>Settings → Staff</b>): every check is saved under it. Put the letters with their base and mark each: <b>Good</b>, <b>Letter(s) spoiled</b> (tap the spoiled letters on the picture), <b>Whole name spoiled</b>, <b>Wrong colour</b> or <b>Base broken or warped</b>, then <b>Confirm – ready to pack</b> (or <b>Save – send problems for reprint</b>) — a <i>Saving…</i> screen covers the card until it's done (a second press saves nothing twice). Each problem gets a small <b>Fix</b> plate with only what was spoiled, at the same size, at the top of Bases / Letters; it's printed and checked like any plate. <b>Whole plate failed…</b> (on a card, or in Bases → Printed / Letters → Printed) sends a whole printed plate back to print. A name fixed twice before shows a warning to check the model. An order moves to <b>Orders → Printed – pack it</b> only when its base and its name are both checked good; until then Orders shows <i>Printed – waiting for check</i>. Everything printed before 0.24 counts as checked (<i>Before 0.24</i>).</li>
       <li><b>Completed</b>: names checked good and not shipped yet — colour, order, batch, printer, who checked it and when, and <i>had a fix</i>. Filter by date or search; tick rows and press <b>Packing slip</b> for a printable list. <b>Found a problem</b> (e.g. while packing) makes a fix plate and takes the order back to Printing.</li>
       <li><b>Removed</b>: plates taken off the lists, with <b>Put back</b> and <b>Printed by hand</b> (sends it to Verify). A plate leaves this list once its orders are packed, shipped or cancelled.</li>
       <li><b>Bed clear</b>: SnapSTL never starts a print on a bed that may still hold a finished print. If the printer shows a finished print, <b>Start print</b> asks you to take it off and confirm the bed is empty (this also clears the plate in Bambuddy). If the printer is busy with another print, the plate waits held in its queue — press <b>Start print</b> again once that print is done and the bed is empty.</li>
@@ -1246,14 +1282,14 @@ const sw=c=>`<span class="swatch" style="background:${COLORS[c]||'transparent'}"
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 function show(t){let pane=null;if(t==='batches'||t==='activity'){pane='batches';t='makeit'}tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   const sec=t==='history'?'orders':t;for(const s of PAGES)$('t-'+s).hidden=s!==sec;
-  if(t==='orders'||t==='history'){ordMode(t==='history'?'history':'pending');loadOrders();reportAge()} if(t==='makeit'){loadMakeIt();loadQueues();loadBatches();if(pane)mkShow(pane)} if(t==='models')loadModels(); if(t==='printers')loadStatusAll(); if(t==='stats')loadStats(); if(t==='slicing')loadPresets(); if(t==='settings'){setSec(SETSEC);loadSetup();loadShared();loadFarmSettings();loadHost();loadDb();loadPortal();loadHelpPortal();loadUpdates(0)} try{localStorage.setItem('tab',t)}catch{}}
+  if(t==='orders'||t==='history'){ordMode(t==='history'?'history':'pending');loadOrders();reportAge()} if(t==='makeit'){loadMakeIt();loadQueues();loadBatches();if(pane)mkShow(pane)} if(t==='models')loadModels(); if(t==='printers')loadStatusAll(); if(t==='stats')loadStats(); if(t==='today')loadToday(); if(t==='slicing')loadPresets(); if(t==='settings'){setSec(SETSEC);loadSetup();loadShared();loadFarmSettings();loadHost();loadDb();loadPortal();loadHelpPortal();loadUpdates(0)} try{localStorage.setItem('tab',t)}catch{}}
 function ordMode(m,keepTab){$('ordtools').hidden=m!=='pending';
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.t==='orders'||b.dataset.t==='history')b.classList.toggle('on',(b.dataset.t==='history')===(m==='history'))});
   if(OMODE===m)return;OMODE=m;filter.offset=0;SEL.clear();
   if(!keepTab)filter.tab=m==='pending'?'pending':'pack_it';
   visibleColumns=m==='pending'?[...PEND_COLS]:COLUMN_NAMES.map((_,i)=>i+1);renderColumns();
   loadFacets()}
-const PAGES=['orders','makeit','models','printers','slicing','settings','stats','help'];
+const PAGES=['today','orders','makeit','models','printers','slicing','settings','stats','help'];
 const OLD_PAGES={downloads:'makeit',pstatus:'printers',batches:'makeit',activity:'makeit'};  // 0.35: Batches and the download queue are on Print  // pages merged in 0.19 (the download queue is on Activities since 0.24)
 
 // ---------- Models ----------
@@ -1779,7 +1815,9 @@ async function loadOrders(){
       o.label_note&&!o.label_at?`<div class="reason">${esc(o.label_note)}</div>`:'',
       o.label_at?`<div class="hint">Label done ${day(o.label_at)}${o.label_by?' · '+esc(o.label_by):''}</div>`:'',
       o.reuse_of?`<div class="hint">Sent with ${esc(o.reuse_words||'the returned piece of '+o.reuse_of)}</div>`:'',
-      (o.spares||[]).length&&['to_make','check_name'].includes(o.tab)?o.spares.map(x=>`<div><span class="pill ok">In stock: ${esc(x.what)}</span>${x.note?` <span class="hint">${esc(x.note)}</span>`:''}${x.complete?` <button class="small" data-usespare="${esc(o.order_id)}" data-uid="${esc(x.uid)}" title="Send the spare piece instead of making it">Use spare piece</button>`:' <span class="hint">— still make the other part</span>'}</div>`).join(''):'',
+      (o.spares||[]).filter(x=>x.complete).length&&['to_make','check_name'].includes(o.tab)?o.spares.filter(x=>x.complete).map(x=>`<div><span class="pill ok">In stock: ${esc(x.what)}</span>${x.note?` <span class="hint">${esc(x.note)}</span>`:''}${x.complete?` <button class="small" data-usespare="${esc(o.order_id)}" data-uid="${esc(x.uid)}" title="Send the spare piece instead of making it">Use spare piece</button>`:' <span class="hint">— still make the other part</span>'}</div>`).join(''):'',
+      o.spare_base?(o.spare_base.used?`<div><span class="pill ok" title="A base from Spare pieces is used: only the letters are printed">Spare base — letters only</span> <button class="small" data-undobase="${esc(o.order_id)}" title="The spare base back in stock; the base is printed again">Undo</button></div>`
+        :['to_make','check_name','ready_to_print','printing'].includes(o.tab)?`<div><span class="pill ok">Spare base in stock</span> <button class="small" data-usebase="${esc(o.order_id)}" data-uid="${esc(o.spare_base.uid)}" title="Use the spare base: only the letters are printed">Use spare base</button></div>`:''):'',
       o.reused_by?`<div class="hint">Returned piece used for ${esc(o.reused_by)}</div>`:'',
       (o.returned||[]).length&&o.tab==='to_make'?o.returned.map(x=>`<div><span class="pill ${x.back?'ok':'warn'}">${x.back?'Returned piece available':'Returned piece on its way back'}</span> <span class="hint">${esc(x.order_id)}</span>${x.back?` <button class="small" data-reuse="${esc(o.order_id)}" data-rto="${esc(x.order_id)}" title="Send the returned piece instead of making it">Use returned piece</button>`:''}</div>`).join(''):''].join('');
     const where=`${o.batch_label?esc(o.batch_label):(o.batch_id&&o.batch_here?'batch #'+o.batch_id:'a batch')}${o.batch_computer&&o.batch_computer!==META.computer.name?` · ${esc(o.batch_computer)}`:''}`;
@@ -1817,6 +1855,8 @@ async function loadOrders(){
     try{await post(`/api/orders/${encodeURIComponent(b.dataset.clearflag)}/clear-flag`);refreshAll()}catch(e){alert(e.message)}});
   document.querySelectorAll('[data-reuse]').forEach(b=>b.onclick=async()=>{if(!confirm(`Send the returned piece of ${b.dataset.rto} for this order instead of making it?\n\nCheck the piece first: not damaged, same name and colour.`))return;
     try{await post(`/api/orders/${encodeURIComponent(b.dataset.reuse)}/use-returned`,{rto_order_id:b.dataset.rto});refreshAll()}catch(e){alert(e.message)}});
+  document.querySelectorAll('[data-usebase]').forEach(b=>b.onclick=()=>useSpareBase(b.dataset.usebase,b.dataset.uid,b,refreshAll));
+  document.querySelectorAll('[data-undobase]').forEach(b=>b.onclick=()=>undoSpareBase(b.dataset.undobase,b,refreshAll));
   document.querySelectorAll('[data-usespare]').forEach(b=>b.onclick=async()=>{if(!confirm(`Send the spare piece from stock for ${b.dataset.usespare} instead of making it?\n\nCheck the piece first: not damaged, exactly the same name and colour.`))return;
     try{await post(`/api/orders/${encodeURIComponent(b.dataset.usespare)}/use-spare`,{uid:b.dataset.uid});refreshAll();if(!$('sparebox').hidden)spLoad()}catch(e){alert(e.message)}});
   document.querySelectorAll('[data-unreuse]').forEach(b=>b.onclick=async()=>{if(!confirm('Make this order after all? The piece becomes free again (back in stock).'))return;
@@ -1861,7 +1901,7 @@ async function loadFacets(){FACETS=await api('/api/orders/facets?tab='+filter.ta
 $('selclear').onclick=()=>{SEL.clear();loadOrders()};
 $('mkbatch').onclick=async()=>{if(!SEL.size)return;
   try{const r=await post('/api/batches',{order_ids:[...SEL]});SEL.clear();
-    $('ingestres').innerHTML=`<div class="o">Batch #${r.batch_id} created with ${r.orders} order(s)${r.skipped?` (${r.skipped} skipped — not ready${r.taken_elsewhere?`; ${r.taken_elsewhere} already taken on another computer`:''})`:''}${r.already_made_note?`. <span class="reason">${esc(r.already_made_note)} — not added (Remake them first if they must be made again)</span>`:''}${r.clubbed_added?`. ${r.clubbed_added} more name${r.clubbed_added>1?'s':''} of the same clubbed orders added — they're made together`:''}${r.clubbed_held?`. <span class="reason">${esc(r.clubbed_held)}</span>`:''}. Then press <b>Queue download</b> on <b>Print → Batches</b>.</div>`;
+    $('ingestres').innerHTML=`<div class="o">Batch #${r.batch_id} created with ${r.orders} order(s)${r.skipped?` (${r.skipped} skipped — not ready${r.taken_elsewhere?`; ${r.taken_elsewhere} already taken on another computer`:''})`:''}${r.already_made_note?`. <span class="reason">${esc(r.already_made_note)} — not added (Remake them first if they must be made again)</span>`:''}${r.clubbed_added?`. ${r.clubbed_added} more name${r.clubbed_added>1?'s':''} of the same clubbed orders added — they're made together`:''}${r.clubbed_held?`. <span class="reason">${esc(r.clubbed_held)}</span>`:''}. Its models download and the plates build by themselves — follow it on <b>Print</b>.</div>`;
     refreshAll()}catch(e){alert(e.message)}};
 // ---------- Orders → Product chips (0.29): Organizer is the default; name stands are listed, made in a later update
 try{const p=localStorage.getItem('oproduct');if(p!==null)filter.product=p}catch{}
@@ -1964,7 +2004,7 @@ function bRender(){const r=BDATA;if(!r)return;const all=r.batches;mkReady();if(M
   bWire();
   document.querySelectorAll('[data-bfocus]').forEach(x=>x.onclick=()=>{const [id,k]=x.dataset.bfocus.split('|');BFOCUS[id]=BFOCUS[id]===k?null:k;bRender()})}
 function bRow(b,showPc){const st=BST[b.status]||[b.status,''];const p=b.progress;const finished=b.status.startsWith('done');
-    const models=p?`<div class="hint">Models ${p.ready}/${p.models}${p.failed?` <span class="reason">${p.failed} failed</span>`:''}</div><div class="bar" style="margin-top:4px"><i style="width:${p.models?100*p.ready/p.models:0}%"></i></div>`:'';
+    const models=p?`<div class="hint">Models ${p.ready}/${p.models}${p.failed?` <span class="reason">${p.failed} failed</span>`:''}</div>${DLBUSY&&p.ready<p.models?`<div class="pill warn" title="MakerWorld shows 'server is experiencing some issues' — the names wait and are tried again by themselves">${esc(busyWords(DLBUSY))}</div>`:''}<div class="bar" style="margin-top:4px"><i style="width:${p.models?100*p.ready/p.models:0}%"></i></div>`:'';
     const acts=[`<button class="small" data-b="${b.id}">Open</button>`];
     const pc=`<td class="bpc" ${showPc?'':'hidden'}>${esc(b.computer||'—')}${b.mine?' <span class="pill ok">this one</span>':''}</td>`;
     const ns=bNames(b),many=ns.length>8,open=BOPEN.has(b.id);
@@ -2093,8 +2133,10 @@ async function openBatchDetail(id,quiet){const changed=openBatch!==id;openBatch=
   if(!b.mine)document.querySelectorAll('.plate[data-file]').forEach(a=>{a.removeAttribute('href');a.onclick=e=>e.preventDefault()});
   if(!quiet)$('bdetail').scrollIntoView({behavior:'smooth'})}
 const DST={claimed:['Generating','info'],queued:['Waiting',''],failed:['Failed','err'],done:['Done','ok']};
-async function loadQueue(){const r=await api('/api/downloads');const d=r.downloader;
-  $('dlsession').textContent=d.online?`Helper: ${d.status}`:'Helper not connected';
+// 0.43.1: MakerWorld busy ("server is experiencing some issues"): downloads wait and carry on by themselves
+let DLBUSY=null;const busyWords=d=>d&&d.busy_until?`MakerWorld busy (${d.busy_streak}× in a row) — next name at ${new Date(d.busy_until*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}, by itself`:'';
+async function loadQueue(){const r=await api('/api/downloads');const d=r.downloader;DLBUSY=d.busy_until?d:null;
+  $('dlsession').textContent=busyWords(d)||(d.online?`Helper: ${d.status}`:'Helper not connected');
   $('qpause').textContent=d.paused?'Resume helper':'Pause helper';$('qpause').dataset.paused=d.paused?'1':'0';
   const f=r.folder;$('dlfolder').innerHTML=`Folder: <code>${esc(f.path)}</code> · ${f.models} model${f.models===1?'':'s'} · ${(f.bytes/1048576).toFixed(1)} MB`;$('dlfinder').hidden=!META.local;
   $('dlq').innerHTML=r.items.length?r.items.map(x=>{const st=DST[x.state]||[x.state,''];return `<tr><td>${x.id}</td><td>${esc(x.name)}${x.source==='builtin'?'<div class="hint">Built-in organizer</div>':''}</td><td>${x.compartments}</td><td>${x.batch_id?'#'+x.batch_id:'—'}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${x.watermark===1?'<span class="pill err">Found</span>':x.watermark===0?'<span class="pill ok">None</span>':'—'}</td><td>${x.attempts}</td><td class="hint">${esc(x.error||'')}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Nothing queued — on Batches press Queue download</td></tr>'}
@@ -2152,7 +2194,7 @@ const setVal=v=>v!==''&&v!=null;
 
 // ---------- Print: Bases / Names / Completed / Removed ----------
 let MK=null,MKTAB='bases',MKFAST=null;const MKGOING=new Set();/* plates whose Start print is being sent */const MKSEL={};const OPTLBL={bed_levelling:'Bed levelling',flow_cali:'Flow calibration',timelapse:'Timelapse'};
-const MKPANES=['bases','names','stands','verify','completed','removed','batches'];
+const MKPANES=['bases','names','stands','verify','completed','labelled','removed','batches'];
 // 0.35 (owner): Print by product — Custom Organizer (Bases / Letters) · GTA · Harry Potter · Barbie · Verify · Completed · Batches
 let MKORG='bases',MKPROD='gta',MKVPROD='';try{MKORG=localStorage.getItem('mkorg')||'bases';MKPROD=localStorage.getItem('mkprod')||'gta';MKVPROD=localStorage.getItem('mkvprod')||''}catch{}
 const mkStandProducts=()=>(PRODUCTS||[]).filter(p=>p.kind==='stand');
@@ -2172,31 +2214,49 @@ function mkShow(t){MKTAB=t;if(t==='bases'||t==='names')MKORG=t;try{localStorage.
   for(const k of MKPANES)$('mk-'+k).hidden=k!==t;if(t==='batches'){loadBatches();loadQueue()}mkChips();if(MK&&t==='stands')mkRender(true)}
 function mkChips(){if(!MK)return;const st=MK.stands||[],sp=mkStandProducts(),nb=MK.bases.length,nn=MK.names.length;
   const act=BDATA?BDATA.batches.filter(b=>!b.archived_at).length:'…';
-  const top=[['org','Custom Organizer',nb+nn],...sp.map(p=>['p:'+p.key,p.label,st.filter(r=>r.product===p.key).length]),['verify','Verify',MK.verify.length],['completed','Completed',MK.completed.length],['batches','Batches',act]];
+  const top=[['org','Custom Organizer',nb+nn],...sp.map(p=>['p:'+p.key,p.label,st.filter(r=>r.product===p.key).length]),['verify','Verify',MK.verify.length],['completed','Completed',MK.completed.length],['labelled','Label printed',(MK.labelled||[]).length],['batches','Batches',act]];
   const cur=['bases','names','removed'].includes(MKTAB)?'org':MKTAB==='stands'?'p:'+MKPROD:MKTAB;
   $('mktabs').innerHTML=top.map(([k,l,n])=>`<button data-mk="${k}" class="${cur===k?'on':''}"${k==='verify'&&MK.verify.length?' style="border-color:var(--warn);color:var(--warn)"':''}>${esc(l)} · ${n}</button>`).join('');
   let sub='';
   if(['bases','names'].includes(MKTAB))sub=[['bases','Bases',nb],['names','Letters',nn]].map(([k,l,n])=>`<button data-mk2="${k}" class="${MKTAB===k?'on':''}">${l} · ${n}</button>`).join('');
-  else if(['verify','completed'].includes(MKTAB)){const L=MKTAB==='verify'?MK.verify:MK.completed;
+  else if(['verify','completed','labelled'].includes(MKTAB)){const L=MKTAB==='verify'?MK.verify:MKTAB==='labelled'?(MK.labelled||[]):MK.completed;
     sub=[['','All'],['organizer','Custom Organizer'],...sp.map(p=>[p.key,p.label])].map(([k,l])=>`<button data-mkv="${k}" class="${MKVPROD===k?'on':''}">${esc(l)} · ${k?L.filter(c=>c.product===k).length:L.length}</button>`).join('')}
   $('mktabs2').innerHTML=sub;$('mktabs2').hidden=!sub;
   document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{const k=b.dataset.mk;
     if(k==='org')mkShow(MKORG);else if(k.startsWith('p:')){MKPROD=k.slice(2);try{localStorage.setItem('mkprod',MKPROD)}catch{}mkShow('stands')}else mkShow(k)});
   document.querySelectorAll('[data-mk2]').forEach(b=>b.onclick=()=>mkShow(b.dataset.mk2));
-  document.querySelectorAll('[data-mkv]').forEach(b=>b.onclick=()=>{MKVPROD=b.dataset.mkv;try{localStorage.setItem('mkvprod',MKVPROD)}catch{}mkChips();vRender(true);cRender()});
+  document.querySelectorAll('[data-mkv]').forEach(b=>b.onclick=()=>{MKVPROD=b.dataset.mkv;try{localStorage.setItem('mkvprod',MKVPROD)}catch{}mkChips();vRender(true);cRender();lRender()});
   document.querySelectorAll('[data-mkremoved]').forEach(a=>a.onclick=e=>{e.preventDefault();mkShow('removed')});
   document.querySelectorAll('[data-mkback2]').forEach(a=>a.onclick=e=>{e.preventDefault();mkShow(MKORG)})}
-// Getting ready (0.35): batches still downloading / building, at the top of Print
+// Getting ready (0.35; 0.36.1: one compact panel) — batches still downloading / building, at the top of Print.
+// One summary line; Show batches lists them one line each; a batch that needs a person always shows on its own.
+let MKREADYOPEN=false;
+const bNameList=b=>(b.names||[]).map(n=>typeof n==='string'?n:(n&&n.name)||'').filter(Boolean);
 function mkReady(){if(!BDATA||!$('mkready'))return;const L=BDATA.batches.filter(b=>b.mine&&!b.archived_at&&['created','waiting','models_ready','build_requested','building','failed'].includes(b.status));
-  $('mkready').innerHTML=L.length?`<div class="msgs">${L.map(b=>{const p=b.progress,bad=b.status==='failed'||(p&&p.failed);
-    const what=b.status==='created'?'not queued yet':b.status==='waiting'?`downloading ${p?p.ready+'/'+p.models:''}`:b.status==='models_ready'?'models ready':b.status==='failed'?'build failed':'building plates';
-    const act=b.status==='created'?`<button class="small primary" data-dl="${b.id}">Queue download</button>`:b.status==='models_ready'?`<button class="small primary" data-build="${b.id}">Queue build</button>`:'';
-    return `<div class="${bad?'e':'w'}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>Getting ready:</b> ${esc(b.label||'Batch #'+b.id)}${b.product&&b.product!=='organizer'?' · '+esc(b.product_label):''} · ${b.names||(b.order_ids||[]).length||''} names · ${esc(what)}${p&&p.failed?` · <b>${p.failed} model${p.failed>1?'s':''} failed</b>`:''}</span><span class="grow"></span>${act}<button class="small" data-gobatch="${b.id}">Open</button></div>`}).join('')}</div>`:'';
+  if(!L.length){$('mkready').innerHTML='';return}
+  const bad=b=>b.status==='failed'||(b.progress&&b.progress.failed);
+  const n=b=>bNameList(b).length||(b.order_ids||[]).length||0;
+  const ready=L.filter(b=>b.status==='models_ready'&&!bad(b)),dl=L.filter(b=>['created','waiting'].includes(b.status)&&!bad(b)),bld=L.filter(b=>['build_requested','building'].includes(b.status)),err=L.filter(bad);
+  const names=L.reduce((a,b)=>a+n(b),0),pg=dl.reduce((a,b)=>[a[0]+((b.progress||{}).ready||0),a[1]+((b.progress||{}).models||0)],[0,0]);
+  const what=b=>b.status==='created'?'not queued':b.status==='waiting'?`downloading ${b.progress?b.progress.ready+'/'+b.progress.models:''}`:b.status==='models_ready'?'models ready':b.status==='failed'?'build failed':'building plates';
+  const who=b=>{const ns=bNameList(b);return ns.length?esc(ns.slice(0,3).join(', '))+(ns.length>3?` +${ns.length-3}`:''):''};
+  const act=b=>b.status==='created'?`<button class="small" data-dl="${b.id}">Queue download</button>`:b.status==='models_ready'&&!bad(b)?`<button class="small" data-build="${b.id}">Build</button>`:'';
+  const parts=[ready.length?`<b>${ready.length}</b> ready to build`:'',dl.length?`<b>${dl.length}</b> downloading${pg[1]?` (${pg[0]}/${pg[1]} models)`:''}`:'',bld.length?`<b>${bld.length}</b> building`:'',err.length?`<b class="reason">${err.length} need${err.length===1?'s':''} you</b>`:''].filter(Boolean).join(' · ');
+  const byProd={};ready.forEach(b=>{byProd[b.product||'organizer']=(byProd[b.product||'organizer']||0)+1});const canJoin=Object.values(byProd).some(x=>x>=2);
+  $('mkready').innerHTML=`<div class="mkplan" style="padding:8px 12px"><div class="toolbar" style="margin:0;gap:8px;flex-wrap:wrap"><b>Getting ready</b><span class="hint">${L.length} batch${L.length===1?'':'es'} · ${names} name${names===1?'':'s'}</span><span>${parts}</span><span class="grow"></span>
+    ${canJoin?`<button class="small primary" id="mkjoin" title="Put the small batches waiting with their models ready into one batch per product and build it: fuller plates (3 per plate), fewer of them">Build together (${ready.length})</button>`:ready.length?`<button class="small primary" id="mkbuildall">Build all (${ready.length})</button>`:''}
+    <button class="small" id="mkreadytoggle">${MKREADYOPEN?'Hide batches':'Show batches'}</button></div>
+    ${err.map(b=>`<div class="e" style="display:flex;gap:8px;align-items:center;margin-top:6px"><span><b>${esc(b.label||'Batch #'+b.id)}</b> · ${who(b)} · ${b.status==='failed'?'build failed':`${b.progress.failed} model${b.progress.failed>1?'s':''} failed to download`}</span><span class="grow"></span><button class="small" data-gobatch="${b.id}">Open</button></div>`).join('')}
+    ${MKREADYOPEN?`<div class="tw" style="margin-top:6px"><table><thead><tr><th>Batch</th><th>Names</th><th>Status</th><th></th></tr></thead><tbody>${L.filter(b=>!bad(b)).map(b=>`<tr><td style="white-space:nowrap">${esc(b.label||'Batch #'+b.id)}${b.product&&b.product!=='organizer'?' <span class="pill info">'+esc(b.product_label)+'</span>':''}</td><td>${n(b)} · <span class="hint">${who(b)}</span></td><td class="hint">${esc(what(b))}</td><td style="white-space:nowrap">${act(b)} <button class="small" data-gobatch="${b.id}">Open</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
+  $('mkreadytoggle').onclick=()=>{MKREADYOPEN=!MKREADYOPEN;mkReady();bWire()};
+  if($('mkjoin'))$('mkjoin').onclick=async()=>{if(!confirm(`Build together: put the ${ready.length} small batches waiting with their models ready into one batch per product, then build it by itself?\n\nPlates hold 3 names / 3 bases instead of many small plates. Nothing is downloaded again.`))return;
+    $('mkjoin').disabled=true;try{const r=await post('/api/batches/combine');$('mknote').innerHTML=`<div class="ok">${r.combined.map(c=>`Batches ${c.from.map(x=>'#'+x).join(', ')} → batch #${c.batch_id} (${c.orders} orders) — building by itself${c.left_out?` · ${c.left_out} back to To make${c.clubbed_held?' ('+esc(c.clubbed_held)+')':''}`:''}${c.download_error?` · <span class="reason">${esc(c.download_error)}</span>`:''}`).join('<br>')}</div>`}catch(e){alert(e.message)}loadBatches();loadMakeIt()};
+  if($('mkbuildall'))$('mkbuildall').onclick=async()=>{$('mkbuildall').disabled=true;for(const b of ready){try{await post(`/api/batches/${b.id}/build`)}catch(e){alert(e.message);break}}loadBatches()};
   document.querySelectorAll('[data-gobatch]').forEach(x=>x.onclick=()=>goBatch(+x.dataset.gobatch))}
 const mkKey=r=>r.batch_id+'|'+r.file;
 // Letters → Merge (0.25.1): tick letter plates of one colour (fix plates too), not started, up to 3 names in all
 const MERGESEL=new Map(),MAXMERGE=3;
-const canMerge=r=>['names','bases'].includes(r.kind)&&!r.job_active&&r.extra!=='merged'&&(!r.job||['reprint','unmerged'].includes(r.job.state));
+const canMerge=r=>['names','bases'].includes(r.kind)&&!r.job_active&&(!r.job||['reprint','unmerged'].includes(r.job.state));  // 0.40: split, merged and fix plates too
 let MERGING=false;  // 0.28: a merge is being saved — every Merge button stays off until the page reloads
 function mkMergeBar(){const sel=[...MERGESEL.values()],n=sel.reduce((a,r)=>a+(r.open_items||[]).length,0),bases=sel.length&&sel[0].kind==='bases',cols=bases?['']:[...new Set(sel.map(r=>(r.colors[0]||'').toLowerCase()))];
   const word=bases?'base':'name';
@@ -2208,7 +2268,7 @@ function mkMergeBar(){const sel=[...MERGESEL.values()],n=sel.reduce((a,r)=>a+(r.
     if(!confirm(`Merge these ${sel.length} plates onto one ${bases?'base':cols[0]} plate?\n\n${sel.map(r=>r.names.join(', ')).join('\n')}\n\nThe single plates leave the list; Split back undoes it before printing.`))return;
     if(early.length&&!confirm(`Base not printed yet for: ${early.map(r=>r.names.join(', ')).join('; ')}\n\nThese letters would wait, printed, until their bases are printed. Merge anyway?`))return;
     MERGING=true;$('mkmergego').disabled=true;$('mknote').innerHTML='<div class="w"><span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Merging…</div>';
-    try{const r=await post('/api/makeit/merge',{plates:sel.map(p=>({batch_id:p.batch_id,file:p.file})),token:VTOK,staff:VNAME||($('vstaff')?$('vstaff').value:'')});
+    try{const r=await post('/api/makeit/merge',{plates:sel.map(p=>({batch_id:p.batch_id,file:p.file})),staff:$('vstaff')?$('vstaff').value:''});
       MERGESEL.clear();$('mknote').innerHTML=`<div class="ok">Merged: ${esc(r.names)} — ${esc(r.file.split('/').pop())}</div>`}catch(e){$('mknote').innerHTML='';alert(e.message)}await loadMakeIt();MERGING=false;mkRender(true)}}
 let MKBSUB='todo',MKLSUB='todo',MKSSUB='todo';try{MKBSUB=localStorage.getItem('mkbsub')||'todo';MKLSUB=localStorage.getItem('mklsub')||'todo';MKSSUB=localStorage.getItem('mkssub')||'todo'}catch{}
 const mkWhen=t=>t?new Date(t*1000).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
@@ -2253,16 +2313,11 @@ function shiftTimes(){const sh=(MK&&MK.shift)||{start:'08:00',end:'22:00'},now=n
   const nextStart=t<st?st:st+864e5;      // when people are back
   const startAfter=end-en+st+864e5;      // the start after tonight's end
   return {sh,night,end,nextStart,startAfter,prevEnd:t>=en?en:en-864e5,start:st}}
-function fitTag(r,endT){if(r.kind!=='bases'&&r.kind!=='stands')return '';const sh=shiftTimes().sh,e=new Date(endT);
-  const d0=new Date(e.getFullYear(),e.getMonth(),e.getDate()).getTime(),st=d0+hmMin(sh.start)*60000,en=d0+hmMin(sh.end)*60000;
-  if(endT>=st&&endT<=en)return ` <span class="pill ok" title="Finishes while someone is here">done before ${esc(sh.end)}</span>`;
-  const back=endT<st?st:st+864e5,idle=Math.round((back-endT)/36e5*10)/10;  // it ends at night: nobody starts the next plate until then
-  return idle>1?` <span class="pill err" title="Nobody is here to start the next plate">ends at night, then idle ~${idle} h until ${esc(sh.start)}</span>`:` <span class="pill info" title="Prints through the night, done when people are back">overnight plate</span>`}
-function mkEst(r,sel){const c=r.choices.find(x=>String(x.id)===sel.printer);if(!c)return '';
-  if(!c.est)return '<div class="hint">Time: not enough prints of this kind yet</div>';
-  const pct=SPPCT[sel.speed||(mkDefaults(r,sel.printer)||{}).speed||'sport']||124,m=Math.round(c.est.min*124/pct),wait=c.free_in||0;
-  const end=Date.now()+(wait+m)*60000,night=new Date(end).getHours()>=22||new Date(end).getHours()<8;
-  return `<div class="hint mkest" title="From ${c.est.prints} prints (${esc(c.est.basis)}), usually within ±${Math.round(c.est.err)} min">≈ ${mkDur(m)} · ready ~${mkClock(end)}${wait?` <span>(after its current print, ${mkDur(wait)})</span>`:''}${fitTag(r,end)}</div>`}
+function mkEst(r,sel){const c=r.choices.find(x=>String(x.id)===sel.printer);const P=(MK&&MK.per_piece)||{};if(!c)return '';
+  const p=(MK.printers||[]).find(x=>String(x.id)===sel.printer)||{},m=String(p.model||'').toUpperCase().replace(/ /g,''),fam=m.startsWith('A1')?'A1':(m.startsWith('P1')||m.startsWith('X1'))?'P1S':m;
+  const k=P[r.kind]||{},per=k[fam]||k['']||0;if(!per)return '';const n=r.kind==='names'?1:Math.max(1,(r.open_items||[]).length);
+  const mins=Math.round(per*n*60),wait=c.free_in||0,end=Date.now()+(wait+mins)*60000;
+  return `<div class="hint mkest" title="Rough: ${per} h per ${r.kind==='names'?'letters plate':r.kind==='stands'?'stand':'base'} on ${esc(fam||'these')} printers, from the prints of the last 30 days">≈ ${mkDur(mins)} · ready ~${mkClock(end)}${wait?` <span>(after its current print, ${mkDur(wait)})</span>`:''}</div>`}
 function mkTrays(r,sel){const c=r.choices.find(x=>String(x.id)===sel.printer);return c?(c.trays||[]):[]}
 function mkRow(r,withColour){const k=mkKey(r);const sel=MKSEL[k]||(MKSEL[k]={printer:String(r.suggested??(r.job&&r.job.printer_id?r.job.printer_id:'')),options:{...((r.job&&r.job.options)||{})},speed:(r.job&&r.job.speed)||'',tray:(r.job&&r.job.ams_tray!=null)?String(r.job.ams_tray):'',tray2:(r.job&&r.job.ams_tray2!=null)?String(r.job.ams_tray2):''});
   const ch=r.choices.find(x=>String(x.id)===sel.printer),trays=mkTrays(r,sel),stand=r.kind==='stands';
@@ -2281,7 +2336,7 @@ function mkRow(r,withColour){const k=mkKey(r);const sel=MKSEL[k]||(MKSEL[k]={pri
   const tag=r.extra==='fix'?'<span class="pill err" title="Printed again: only what was spoiled">Fix</span> ':r.extra==='merged'?'<span class="pill info" title="Several plates merged onto this one">Merged</span> ':r.extra==='divided'?'<span class="pill info" title="Part of a plate split into smaller ones">Part</span> ':'';
   const nOpen=(r.open_items||[]).length,divOpts=n=>{const o=[Array(n).fill(1)];if(n===3)o.push([2,1]);if(n===4)o.push([2,2]);if(n>4)o.push([...Array(Math.floor(n/2)).fill(2),...(n%2?[1]:[])]);return o};
   const divSel=!busy&&!r.extra&&r.kind!=='stands'&&nOpen>=2&&(!j||['reprint','unmerged','failed','cancelled'].includes(j.state))?` <select class="small" data-mkdiv="${esc(k)}" title="Split this plate into smaller plates (same size), e.g. to print on different printers for a night run" style="max-width:110px"><option value="">Split…</option>${divOpts(nOpen).map(s=>`<option value="${s.join(',')}">${s.join(' + ')}</option>`).join('')}</select>`:'';
-  const plate=`<div class="fn">${tag}${esc(r.file.split('/').pop())}</div><div class="hint">${esc(r.names.join(', '))}</div>${(r.in_stock||[]).length?`<div><span class="pill ok" title="A spare piece with this name and colour is in stock (Orders → Spare pieces) — send it instead and Remove this plate, or print anyway">In stock: ${r.in_stock.length} of ${(r.open_items||[]).length}</span></div>`:''}${mkOther(r)}${r.express_by?'<div>'+expressBadge(r.express_by)+'</div>':''}${(r.club_wait||[]).length?'<div class="reason" title="A clubbed order: its other names are already made — the parcel waits for this one">Clubbed — other names already made: print this now</div>':''}`;
+  const plate=`<div class="fn">${tag}${esc(r.file.split('/').pop())}</div><div class="hint">${esc(r.names.join(', '))}</div>${(r.spare_bases||[]).map(x=>`<div><span class="pill ok">Spare base: ${esc(x.name)}</span> <button class="small" data-mkbase="${esc(x.order_id)}" data-uid="${esc(x.uid)}" title="Use the spare base: this base leaves the plate, only its letters are printed">Use spare base</button></div>`).join('')}${(r.in_stock||[]).length&&!(r.spare_bases||[]).length?`<div><span class="pill ok" title="A spare piece with this name and colour is in stock (Orders → Spare pieces) — send it instead and Remove this plate, or print anyway">In stock: ${r.in_stock.length} of ${(r.open_items||[]).length}</span></div>`:''}${mkOther(r)}${r.express_by?'<div>'+expressBadge(r.express_by)+'</div>':''}${(r.club_wait||[]).length?'<div class="reason" title="A clubbed order: its other names are already made — the parcel waits for this one">Clubbed — other names already made: print this now</div>':''}`;
   const mt=(withColour||r.kind==='bases')&&canMerge(r)?(()=>{const f=MERGESEL.size?[...MERGESEL.values()][0]:null,c0=f?((f.colors[0]||'').toLowerCase()):null,other=f&&(f.kind!==r.kind||(r.kind==='names'&&c0!==(r.colors[0]||'').toLowerCase()));
     return `<input type="checkbox" data-mkmsel="${esc(k)}" ${MERGESEL.has(k)?'checked':''} ${other?`disabled title="${f.kind!==r.kind?'Bases merge with bases, letters with letters':'Only plates of the same colour can be merged'}"`:`title="Tick to merge with other ${r.kind==='bases'?'base plates (up to 3 bases)':'plates of this colour'}"`} style="margin-right:6px;vertical-align:middle">`})():'';
   return `<tr><td class="hint" style="white-space:nowrap">${mt}${esc(r.batch)}</td>${withColour?`<td style="white-space:nowrap">${r.kind==='stands'?(r.colors||[]).slice(0,2).map(c=>sw(c)).join('<br>'):sw(r.colors[0]||'')}</td>`:''}<td>${plate}</td>
@@ -2344,16 +2399,17 @@ function mkRender(force){const editing=!force&&['mkbases','mknames','mkstands'].
   document.querySelectorAll('[data-bmerge]').forEach(x=>x.onclick=async()=>{const s=MK.merge_bases[+x.dataset.bmerge];
     if(!confirm(`Merge ${s.plates.length} base plates onto one plate (${s.names} bases)?\n\n${s.plates.map(p=>p.names.join(', ')).join('\n')}\n\nNo scaling — refused if they don't fit. Split back undoes it before printing.`))return;
     if(MERGING)return;MERGING=true;document.querySelectorAll('[data-bmerge]').forEach(b=>b.disabled=true);
-    try{const r=await post('/api/makeit/merge',{plates:s.plates.map(p=>({batch_id:p.batch_id,file:p.file})),token:VTOK,staff:VNAME||($('vstaff')?$('vstaff').value:'')});$('mknote').innerHTML=`<div class="ok">Merged: ${esc(r.names)} — ${esc(r.file.split('/').pop())}</div>`}catch(e){alert(e.message)}await loadMakeIt();MERGING=false;mkRender(true)});
+    try{const r=await post('/api/makeit/merge',{plates:s.plates.map(p=>({batch_id:p.batch_id,file:p.file})),staff:$('vstaff')?$('vstaff').value:''});$('mknote').innerHTML=`<div class="ok">Merged: ${esc(r.names)} — ${esc(r.file.split('/').pop())}</div>`}catch(e){alert(e.message)}await loadMakeIt();MERGING=false;mkRender(true)});
   const dp=MK.duplicates||[];$('mkdupes').innerHTML=dp.length?`<div class="msgs"><div class="e"><b>Same names on two plates</b> (merge pressed twice): ${dp.map(d=>`<b>${esc(d.file.split('/').pop())}</b> is a copy of ${esc(d.of.file.split('/').pop())} — press <b>Remove</b> on it`).join('; ')}. Don't print it.</div></div>`:'';
   $('mkmerge').innerHTML=(MK.merge||[]).map((s,i)=>`<div class="msgs"><div class="w" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>${sw(s.color)} · ${s.plates.length} plates with room — ${s.plates.map(p=>`<b>${esc(p.names.join(', '))}</b> <span class="hint">(${esc(p.batch||'')})</span>`).join(' + ')}</span><span class="grow"></span><button class="small primary" data-merge="${i}" ${MERGING?'disabled':''} title="Put these ${s.names} names on one ${esc(s.color)} plate (same size, no scaling)">Merge onto one plate</button></div></div>`).join('');
-  vRender(force);cRender();
+  vRender(force);cRender();lRender();
   $('mkremoved').innerHTML=MK.removed.length?MK.removed.map(r=>`<tr><td class="hint">${esc(r.batch)}</td><td>${plateCell(r)}</td><td class="hint">${r.removed_at?new Date(r.removed_at*1000).toLocaleString():''}</td><td style="white-space:nowrap"><button class="small" data-mkback="${esc(mkKey(r))}">Put back</button> <button class="small" data-mkhand="${esc(mkKey(r))}" title="Printed outside SnapSTL: check it on Verify">Printed by hand</button>${r.kind==='bases'?` <button class="small" data-mkspare="${esc(mkKey(r))}" title="This bases plate was printed anyway: keep the bases in stock (Orders → Spare pieces)">Add to spare pieces</button>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nothing removed</td></tr>';
   const all=[...MK.bases,...MK.names,...(MK.stands||[]),...MK.removed],find=k=>all.find(r=>mkKey(r)===k);
   document.querySelectorAll('[data-merge]').forEach(x=>x.onclick=async()=>{const s=MK.merge[+x.dataset.merge];
     if(!confirm(`Merge ${s.plates.length} ${s.color} plates onto one plate?\n\n${s.plates.map(p=>p.names.join(', ')).join('\n')}\n\nThe single plates leave the list; Split back undoes it before printing.`))return;
     if(MERGING)return;MERGING=true;document.querySelectorAll('[data-merge]').forEach(b=>b.disabled=true);
-    try{const r=await post('/api/makeit/merge',{plates:s.plates.map(p=>({batch_id:p.batch_id,file:p.file})),token:VTOK,staff:VNAME||($('vstaff')?$('vstaff').value:'')});$('mknote').innerHTML=`<div class="ok">Merged: ${esc(r.names)} — ${esc(r.file.split('/').pop())}</div>`}catch(e){alert(e.message)}await loadMakeIt();MERGING=false;mkRender(true)});
+    try{const r=await post('/api/makeit/merge',{plates:s.plates.map(p=>({batch_id:p.batch_id,file:p.file})),staff:$('vstaff')?$('vstaff').value:''});$('mknote').innerHTML=`<div class="ok">Merged: ${esc(r.names)} — ${esc(r.file.split('/').pop())}</div>`}catch(e){alert(e.message)}await loadMakeIt();MERGING=false;mkRender(true)});
+  document.querySelectorAll('[data-mkbase]').forEach(x=>x.onclick=()=>useSpareBase(x.dataset.mkbase,x.dataset.uid,x,loadMakeIt));
   document.querySelectorAll('[data-mksplit]').forEach(x=>x.onclick=async()=>{const r=find(x.dataset.mksplit);
     if(!confirm('Split this merged plate back into its single plates?'))return;
     try{await post('/api/makeit/split',{batch_id:r.batch_id,file:r.file});delete MKSEL[x.dataset.mksplit]}catch(e){alert(e.message)}loadMakeIt()});
@@ -2393,41 +2449,6 @@ function mkRender(force){const editing=!force&&['mkbases','mknames','mkstands'].
       if(/finished print on its bed/i.test(e.message)){if(confirm(e.message+'\n\nIs the bed empty and the plate clean now?')){try{await sentOk({...body,bed_clear:true})}catch(e2){if(/anyway|filament|warn/i.test(e2.message)&&confirm(e2.message+'\n\nStart anyway?')){try{await sentOk({...body,bed_clear:true,force:true})}catch(e3){alert(e3.message)}}else alert(e2.message)}}}
       else if(/anyway|filament|warn/i.test(e.message)&&confirm(e.message+'\n\nStart anyway?')){try{await sentOk({...body,force:true})}catch(e2){alert(e2.message)}}else alert(e.message)}
     document.activeElement&&document.activeElement.blur();await loadMakeIt();MKGOING.delete(x.dataset.mkstart);mkRender(true)})}
-// ---------- Before you leave / morning (0.36): every printer prints a base plate through the night ----------
-const mkPlanTime=()=>{const T=shiftTimes(),t=Date.now();return !T.night&&t>=T.end-4*36e5};  // from 4 h before the shift ends
-let PLANSTART={};
-function mkPlan(){if(!MK)return;const T=shiftTimes(),now=Date.now(),back=T.night?T.nextStart:T.startAfter,endAt=T.night?now:T.end;
-  let free=MK.bases.filter(r=>!r.job_active&&!(r.job&&['sent','printing','queued','slicing','uploading'].includes(r.job.state)));
-  const prs=MK.printers.filter(p=>p.active!==false&&p.status&&p.status.connected).map(p=>{const st=p.status,run=['RUNNING','PREPARE','PAUSE','SLICING'].includes((st.state||'').toUpperCase());
-    return {p,run,freeAt:now+(run?(st.remaining_time||0):0)*60000,bed:!!st.awaiting_plate_clear}}).sort((a,b)=>a.freeAt-b.freeAt);
-  const rows=[];let short=0;PLANSTART={};
-  for(const x of prs){const p=x.p,when=x.run?`printing, done ${mkClock(x.freeAt)}`:x.bed?'<b>bed to clear</b>':'free now';
-    if(x.freeAt>=endAt){const idle=(back-x.freeAt)/36e5;rows.push(`<tr><td><b>${esc(p.name)}</b>${rtag(p.role)}</td><td>${when}</td><td>${idle>1.5?`<span class="pill err">idle ~${Math.round(idle*10)/10} h after it, until ${esc(T.sh.start)}</span>`:'<span class="pill ok">busy through the night</span>'}</td><td></td></tr>`);continue}
-    let best=null,bs=1e18;for(const r of free){const c=r.choices.find(y=>y.id===p.id);if(!c||!c.est)continue;const e=Math.max(x.freeAt,now)+c.est.min*60000;
-      const score=e>=back-36e5?(e-back)+(3-(r.open_items||[]).length)*6e5:1e12+(back-e);if(score<bs){bs=score;best={r,e,m:c.est.min}}}
-    if(!best){short++;rows.push(`<tr><td><b>${esc(p.name)}</b>${rtag(p.role)}</td><td>${when}</td><td colspan="2"><span class="pill err">needs an overnight plate — none left</span></td></tr>`);continue}
-    free=free.filter(r=>r!==best.r);const k=mkKey(best.r);PLANSTART[k]=p.id;
-    const idle=(back-best.e)/36e5,can=!x.run&&!x.bed;
-    rows.push(`<tr><td><b>${esc(p.name)}</b>${rtag(p.role)}</td><td>${when}</td><td>Bases · ${esc(best.r.names.join(', '))} <span class="hint">(${esc(best.r.batch)})</span><div class="hint">≈ ${mkDur(best.m)} · done ~${mkClock(best.e)}${idle>1.5?` · <span class="reason">idle ~${Math.round(idle*10)/10} h before ${esc(T.sh.start)}</span>`:''}</div></td><td>${can?`<button class="small primary" data-planstart="${esc(k)}">Start print</button>`:`<span class="hint">${x.bed?'clear the bed, then Start':'start when it finishes'}</span>`}</td></tr>`)}
-  const n3=MK.bases.filter(r=>(r.open_items||[]).length>=3&&!r.job_active).length;
-  $('mkplan').hidden=false;
-  $('mkplan').innerHTML=`<div class="mkplan"><div class="toolbar" style="margin:0 0 6px"><b>Before you leave</b><span class="hint">· shift ends ${esc(T.sh.end)}, back at ${esc(T.sh.start)} — a base plate on every printer for the night (letters printers too)</span><span class="grow"></span><button class="small" id="mkplanx">Hide</button></div>
-    ${short?`<div class="msgs"><div class="e">${short} printer${short>1?'s':''} without an overnight plate — merge bases (<b>Bases → Available to merge</b>, ${(MK.merge_bases||[]).length} set${(MK.merge_bases||[]).length===1?'':'s'}) or press <b>Make next batch</b> on Pending Orders.</div></div>`:''}
-    <div class="hint" style="margin-bottom:4px">${n3} base plate${n3===1?'':'s'} with 3 bases ready · plates picked to finish around ${esc(T.sh.start)} (the longest that fit the night)</div>
-    <div class="tw"><table><thead><tr><th>Printer</th><th>Now</th><th>Overnight plate</th><th></th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="4" class="empty">No printers connected</td></tr>'}</tbody></table></div></div>`;
-  $('mkplanx').onclick=()=>{$('mkplan').hidden=true;$('mkplan').dataset.closed='1'};
-  document.querySelectorAll('[data-planstart]').forEach(b=>b.onclick=()=>{const k=b.dataset.planstart,r=MK.bases.find(y=>mkKey(y)===k);if(r)startOn(r,PLANSTART[k])})}
-$('mkplanbtn').onclick=()=>{$('mkplan').dataset.closed='';if(!$('mkplan').hidden){$('mkplan').hidden=true;return}mkPlan()};
-const _mkPlanAuto=mkPlan;mkPlan=function(){if($('mkplan').dataset.closed==='1'&&$('mkplan').hidden)return;_mkPlanAuto()};
-function mkMorning(){if(!MK)return;const T=shiftTimes(),t=Date.now();
-  if(T.night||t>T.start+3*36e5){$('mkmorning').innerHTML='';return}
-  const done=[...(MK.printed_bases||[]),...(MK.printed_letters||[]),...(MK.printed_stands||[])].filter(r=>r.done_at&&r.done_at*1000>=T.prevEnd);
-  const clear=MK.printers.filter(p=>p.status&&p.status.awaiting_plate_clear).map(p=>p.name);
-  if(!done.length&&!clear.length){$('mkmorning').innerHTML='';return}
-  $('mkmorning').innerHTML=`<div class="mkplan"><b>Good morning</b> <span class="hint">· printed overnight</span>${done.length?`<ul style="margin:6px 0">${done.map(r=>`<li><b>${esc(r.printer||'?')}</b> finished ${r.kind==='bases'?'Bases':'Letters'} · ${esc(r.names.join(', '))} at ${mkClock(r.done_at*1000)}</li>`).join('')}</ul>`:''}${clear.length?`<div class="hint">Clear the bed: <b>${clear.map(esc).join(', ')}</b> — then start the next plate (<b>Print next</b>).</div>`:''}<div class="hint">Check what's ready on <a href="#" data-mk="verify" onclick="mkShow('verify');return false">Verify</a>.</div></div>`}
-// ---------- Print next (0.26): the best plate for a free printer, started like Start print ----------
-// fix plates first, then Express, then letters whose base is printed in a loaded colour (✓), then base plates
-// (oldest first), then letters whose base isn't printed yet; only plates that fit this printer's filament
 function pickFor(pid,night){const role=(mkPrinter(pid).role)||'any';night=night??shiftTimes().night;
   const rank=r=>{const c=r.choices.find(x=>x.id===pid);if(!c||!c.online||!c.available||r.job_active)return null;
     if(r.kind==='names'&&role==='bases')return null;if(r.kind==='bases'&&role==='letters'&&!night)return null;  // 0.36: roles (at night bases everywhere)
@@ -2461,26 +2482,14 @@ async function watchPrinters(){if(document.hidden&&PRSTATE)return;let r;try{r=aw
       try{if(window.Notification&&Notification.permission==='granted')new Notification('SnapSTL',{body:text})}catch{}
       if(tab==='makeit')loadMakeIt()}}
   PRSTATE=now}
-// ---------- Print → Verify (0.25.1: one card per name, saved under the person whose PIN was typed) ----------
+// ---------- Print → Verify (one card per name, saved under the person chosen in Checked by) ----------
 const VSEL={};const VRES={names:[['good','Good'],['letters','Letter(s) spoiled'],['name','Whole name spoiled'],['colour','Wrong colour']],bases:[['good','Good'],['base','Base broken or warped']],stands:[['good','Good'],['stand','Stand spoiled — print it again']]};
 const vKey=i=>i.batch_id+'|'+i.plate+'|'+i.idx;
-let VTOK='',VNAME='';try{VTOK=localStorage.getItem('vtok')||'';VNAME=localStorage.getItem('vname')||''}catch{}
-const vKeep=()=>{try{localStorage.setItem('vtok',VTOK);localStorage.setItem('vname',VNAME)}catch{}};
-// who a check (or a merge, or Found a problem) is saved under: the PIN's person once PINs are in use, else the chosen name
-function vAuth(){if(MK&&MK.pins_on){if(!VTOK){alert('Type your PIN first (Print → Verify).');mkShow('verify');setTimeout(()=>$('vpin')&&$('vpin').focus(),50);return null}return {token:VTOK,staff:VNAME}}
-  const n=$('vstaff')?$('vstaff').value:'';if(!n){alert('Choose who is checking first (Print → Verify → Checked by).');mkShow('verify');return null}return {staff:n}}
-// a PIN sign-in that expired (30 minutes without a check): ask again
-function vExpired(e){if(/PIN again|signed out/i.test(e.message)){VTOK='';VNAME='';vKeep();vWho();alert(e.message);return true}return false}
-function vWho(){const box=$('vwho');
-  if(MK&&MK.pins_on){
-    box.innerHTML=VTOK?`<span>Checking now: <b>${esc(VNAME)}</b></span><button class="small" id="vdone">Done / switch person</button><span class="hint">Every check is saved under ${esc(VNAME)} · signed out after 30 minutes without a check</span>`
-      :`<label style="margin:0" for="vpin">Type your PIN to start checking</label><input id="vpin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="max-width:100px"><button class="primary small" id="vstart">Start</button><span class="hint">No PIN yet? Ask the owner (Settings → Staff).</span>`;
-    if($('vdone'))$('vdone').onclick=async()=>{try{await post('/api/staff/end',{token:VTOK})}catch{}VTOK='';VNAME='';vKeep();vWho()};
-    if($('vstart')){const go=async()=>{try{const r=await post('/api/staff/start',{pin:$('vpin').value.trim()});VTOK=r.token;VNAME=r.name;vKeep();vWho()}catch(e){alert(e.message);$('vpin').value='';$('vpin').focus()}};
-      $('vstart').onclick=go;$('vpin').onkeydown=e=>{if(e.key==='Enter')go()}}
-  }else{
+// who a check (or a merge, or a label) is saved under: the name chosen in Checked by
+function vAuth(){const n=$('vstaff')?$('vstaff').value:'';if(!n){alert('Choose who is checking first (Print → Verify → Checked by).');mkShow('verify');return null}return {staff:n}}
+function vWho(){const box=$('vwho');{
     const cur=(()=>{try{return localStorage.getItem('vstaff')||''}catch{return ''}})(),L=(MK&&MK.staff)||[];
-    box.innerHTML=`<label style="margin:0" for="vstaff">Checked by</label><select id="vstaff" style="max-width:220px"><option value="">— who is checking? —</option>${L.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}</select><span class="hint">Give everyone a PIN in <a href="#" data-go="settings:staff">Settings → Staff</a>, so each check is saved under the right person.</span>`;
+    box.innerHTML=`<label style="margin:0" for="vstaff">Checked by</label><select id="vstaff" style="max-width:220px"><option value="">— who is checking? —</option>${L.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}</select><span class="hint">Add or hide people in <a href="#" data-go="settings:staff">Settings → Staff</a>.</span>`;
     $('vstaff').onchange=()=>{try{localStorage.setItem('vstaff',$('vstaff').value)}catch{}}}}
 function letterSVG(pcs,picked){if(!pcs.length)return '';let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of pcs)for(const r of p.rings)for(const [x,y] of r){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   return `<svg viewBox="${x0-3} ${-y1-3} ${x1-x0+6} ${y1-y0+6}" style="width:100%;max-width:420px;height:90px;cursor:pointer">${pcs.map(p=>`<path data-vpiece="${p.n}" d="${p.rings.map(r=>'M'+r.map(([x,y])=>`${x},${-y}`).join('L')+'Z').join('')}" fill="${picked.has(p.n)?'var(--err)':'var(--chip)'}" fill-rule="evenodd" stroke="var(--text)" stroke-width="0.6"><title>${esc(p.label)}</title></path>`).join('')}</svg>`}
@@ -2499,7 +2508,7 @@ async function vPlateFailed(key){const [bid,...f]=key.split('|'),file=f.join('|'
   if(!confirm(`The whole plate ${file.split('/').pop()} failed?\n\nEverything on it that isn't checked yet goes back to print: the plate returns to its list.`))return;
   $('mknote').innerHTML='<div class="w"><span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Sending the plate back to print…</div>';
   try{await post('/api/verify/plate-failed',{carrier:{batch_id:+bid,file},...who});$('mknote').innerHTML=`<div class="w">${esc(file.split('/').pop())}: back to its list to print again.</div>`}
-  catch(e){$('mknote').innerHTML='';if(!vExpired(e))alert(e.message)}loadMakeIt()}
+  catch(e){$('mknote').innerHTML='';alert(e.message)}loadMakeIt()}
 let VBUSY=false;  // a check is being saved: keep its card (and the saving screen) until it's done
 function vRender(force){if(VBUSY||(!force&&$('mkverify').contains(document.activeElement)))return;vWho();
   const all=MK.verify||[],q=$('vq').value.trim().toLowerCase(),L=all.filter(c=>(!MKVPROD||c.product===MKVPROD)&&(!q||`${c.name} ${c.order_id} ${c.batch}`.toLowerCase().includes(q)));
@@ -2528,7 +2537,7 @@ function vRender(force){if(VBUSY||(!force&&$('mkverify').contains(document.activ
     try{const r=await post('/api/verify',{results,...who});
       for(const i of c.items)delete VSEL[vKey(i)];
       $('mknote').innerHTML=r.fixes.length?`<div class="w">${esc(c.name)}: fix plate${r.fixes.length>1?'s':''} made — ${r.fixes.map(f=>esc(f.split('/').pop())).join(', ')} — at the top of Bases / Letters.</div>`:`<div class="ok">${esc(c.name)} checked by ${esc(who.staff)}: ready to pack (Completed).</div>`}
-    catch(e){if(/already checked/i.test(e.message)){for(const i of c.items)delete VSEL[vKey(i)];$('mknote').innerHTML=`<div class="w">${esc(e.message)}</div>`}else if(!vExpired(e))alert(e.message)}
+    catch(e){if(/already checked/i.test(e.message)){for(const i of c.items)delete VSEL[vKey(i)];$('mknote').innerHTML=`<div class="w">${esc(e.message)}</div>`}else alert(e.message)}
     finally{VBUSY=false}loadMakeIt()};
   document.querySelectorAll('[data-vsave]').forEach(x=>x.onclick=()=>submit(+x.dataset.vsave))}
 $('vq').oninput=()=>MK&&vRender(true);
@@ -2546,7 +2555,7 @@ function lbCell(r){if(!lbOn())return '<span class="hint">—</span>';if(!LB)retu
       +(['pressing','pdf','print'].includes(j.step)?'':` <button class="small" data-lbstop="${j.id}">Stop</button>`)+club}
   let out='';
   if(j&&j.state==='done')out=`<span class="pill ${j.error?'warn':'ok'}" title="${esc(j.error||'')}">${j.error?'label made, not printed':'label printed'}</span> <span class="hint">AWB ${esc(j.awb||'')} · ${esc(j.courier||'')}</span> ${j.has_pdf?`<button class="small" data-lbre="${j.id}">Reprint</button>`:''}${j.error?`<div class="reason">${esc(j.error)}</div>`:''}`;
-  else if(j&&j.state==='failed')out=`<div class="reason">Label stopped: ${esc(j.error||'')}</div>`;
+  else if(j&&j.state==='failed')out=`<div class="reason">Label stopped: ${esc(j.error||'')}</div>`+(j.can_pack?` <button class="small primary" data-lbpack="${j.id}" title="Label was already pressed on ShopDeck: find the order in Pack, check its AWB is ${esc(j.awb||'')} and download the label there — no courier change">Get label from Pack</button>`:'');
   else if(j&&j.state==='cancelled')out=`<div class="hint">Label stopped by a person</div>`;
   if(j&&['done','failed','cancelled'].includes(j.state))out+=` <button class="small" data-lbtrace="${j.id}">Details</button><div class="hint" id="lbtr${j.id}" hidden></div>`;
   if(j&&j.state==='done')return out+club;
@@ -2577,9 +2586,12 @@ function lbWire(){
     const what=p.clubbed?`one label for clubbed order ${p.key} (${(p.names||[]).join(', ')})`:`the label for ${oid}`;
     if((p.others||[]).length){if(!confirm(`This parcel also holds:\n\n${p.others.map(x=>`• ${x.quantity} × ${x.product}`).join('\n')}\n\nAre ALL of these ready and going into this parcel? Only then press OK — the label is made on ShopDeck.`))return;ready=true}
     else if(!confirm(`Print ${what}?\n\nThe courier is changed on ShopDeck first (new AWB), then the label is printed on ${LB.printer}.`))return;
-    b.disabled=true;try{const r=await post('/api/labels',{order_ids:[oid],items_ready:ready,...who});lbFront(r.jobs&&r.jobs[0]&&r.jobs[0].id)}catch(e){if(!vExpired(e))alert(e.message)}lbLoad()});
+    b.disabled=true;try{const r=await post('/api/labels',{order_ids:[oid],items_ready:ready,...who});lbFront(r.jobs&&r.jobs[0]&&r.jobs[0].id)}catch(e){alert(e.message)}lbLoad()});
   document.querySelectorAll('[data-lbgo]').forEach(b=>b.onclick=async()=>{try{await post(`/api/labels/${b.dataset.lbgo}/continue`);lbFront(b.dataset.lbgo)}catch(e){alert(e.message)}lbLoad()});
   document.querySelectorAll('[data-lbtrace]').forEach(b=>b.onclick=()=>lbTrace(b.dataset.lbtrace));
+  document.querySelectorAll('[data-lbpack]').forEach(b=>b.onclick=async()=>{const who=vAuth();if(!who)return;
+    if(!confirm('Get this label from ShopDeck\'s Pack section?\n\nNo courier change: the order is found in Pack, its AWB must be the new one, then the label is downloaded, checked and printed.'))return;
+    b.disabled=true;try{await post(`/api/labels/${b.dataset.lbpack}/from-pack`,who);lbFront(b.dataset.lbpack)}catch(e){alert(e.message)}lbLoad()});
   document.querySelectorAll('[data-lbstop]').forEach(b=>b.onclick=async()=>{if(!confirm('Stop this label? Nothing is undone on ShopDeck.'))return;try{await post(`/api/labels/${b.dataset.lbstop}/cancel`)}catch(e){alert(e.message)}lbLoad()});
   document.querySelectorAll('[data-lbre]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post(`/api/labels/${b.dataset.lbre}/reprint`)}catch(e){alert(e.message)}lbLoad()})}
 const CSEL=new Set();let CPICK=null;  // Completed → Some letters spoiled: {order_id, item, pcs, picked}
@@ -2588,14 +2600,16 @@ function cRows(){const days=+$('cdays').value,q=$('csearch').value.trim().toLowe
   return (MK.completed||[]).filter(r=>(!MKVPROD||r.product===MKVPROD)&&(!since||(r.checked_at||r.made_at||0)>=since)&&(!q||(r.name||'').toLowerCase().includes(q)||(r.order_id||'').toLowerCase().includes(q)))}
 function cRender(){const L=cRows();
   $('mkdone').innerHTML=L.length?L.map(r=>`<tr><td><input type="checkbox" data-csel="${esc(r.order_id)}" ${CSEL.has(r.order_id)?'checked':''}></td><td><b>${esc(r.name)}</b> ${sw(r.color)}${r.quantity>1?` <span class="pill">×${r.quantity}</span>`:''}${r.had_fix?' <span class="pill warn" title="A part was printed again before it was good">had a fix</span>':''}</td>
-    <td class="fn" style="font-size:12px">${esc(r.order_id)}${r.tab==='ship_it'?' <span class="pill ok">label done</span>':''}</td><td class="hint">${esc(r.batch_label||'')}</td><td class="hint">${esc(r.printer||'')}</td><td>${esc(r.checked_by||'')}</td>
+    <td class="fn" style="font-size:12px">${esc(r.order_id)}${r.label_doubt?`<div class="pill err" title="Marked printed outside SnapSTL, but ShopDeck still shows no label">Marked printed outside ${esc(mkWhen(r.label_at))} — ShopDeck still shows no label</div>`:''}</td><td class="hint">${esc(r.batch_label||'')}</td><td class="hint">${esc(r.printer||'')}</td><td>${esc(r.checked_by||'')}</td>
     <td class="hint">${r.checked_at?new Date(r.checked_at*1000).toLocaleString():''}</td>
-    <td data-lbcell="${esc(r.order_id)}">${lbCell(r)}</td>
+    <td data-lbcell="${esc(r.order_id)}">${lbCell(r)}</td><td style="white-space:nowrap">${r.label_doubt?`<button class="small" data-lundo="${esc(r.order_id)}" title="The label was not printed: back to waiting for its label">Undo the mark</button>`:`<button class="small" data-coutside="${esc(r.order_id)}" title="The label was made outside SnapSTL (ShopDeck website, phone…): move it to Label printed">Printed outside</button>`}</td>
     <td><select data-cprob="${esc(r.order_id)}" style="max-width:170px" title="Until it is shipped: make a fix plate and take the order back to Printing"><option value="">Reprint / problem…</option>${Object.entries((r.items||[]).some(i=>i.part==='stands')?{stand:'Reprint the stand'}:CPROB).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></td></tr>`
-    +(CPICK&&CPICK.order_id===r.order_id?`<tr><td></td><td colspan="8"><div class="hint" style="margin:4px 0">${esc(r.name)}: tap the spoiled letters (red = print again):</div><div id="cpcs">${CPICK.pcs?letterSVG(CPICK.pcs,CPICK.picked):'<span class="hint">Loading letters…</span>'}</div><div class="toolbar" style="margin:6px 0"><button class="primary small" id="cpickgo">Make the fix plate</button><button class="small" id="cpickno">Cancel</button></div></td></tr>`:'')).join(''):'<tr><td colspan="9" class="empty">Nothing checked yet in this period</td></tr>';
+    +(CPICK&&CPICK.order_id===r.order_id?`<tr><td></td><td colspan="9"><div class="hint" style="margin:4px 0">${esc(r.name)}: tap the spoiled letters (red = print again):</div><div id="cpcs">${CPICK.pcs?letterSVG(CPICK.pcs,CPICK.picked):'<span class="hint">Loading letters…</span>'}</div><div class="toolbar" style="margin:6px 0"><button class="primary small" id="cpickgo">Make the fix plate</button><button class="small" id="cpickno">Cancel</button></div></td></tr>`:'')).join(''):'<tr><td colspan="10" class="empty">No names waiting for a label in this period</td></tr>';
   lbWire();lbLoad(L.map(r=>r.order_id));
   $('call').checked=L.length>0&&L.every(r=>CSEL.has(r.order_id));
   document.querySelectorAll('[data-csel]').forEach(x=>x.onchange=()=>{x.checked?CSEL.add(x.dataset.csel):CSEL.delete(x.dataset.csel)});
+  document.querySelectorAll('[data-coutside]').forEach(b=>b.onclick=()=>labelOutside(b.dataset.coutside,b));
+  document.querySelectorAll('#mkdone [data-lundo]').forEach(b=>b.onclick=()=>labelUndo(b.dataset.lundo,b));
   const cFix=async(r,results,what)=>{const who=vAuth();if(!who)return false;
     if(!confirm(`${r.name}: ${what}?\n\nA fix plate is made and the order goes back to Printing until it is checked good again.`))return false;
     $('mknote').innerHTML='<div class="w"><span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:middle"></span> Making the fix plate…</div>';
@@ -2616,6 +2630,35 @@ function cRender(){const L=cRows();
     $('cpcs').onclick=e=>{const t=e.target.closest('[data-vpiece]');if(!t)return;const n=+t.dataset.vpiece;CPICK.picked.has(n)?CPICK.picked.delete(n):CPICK.picked.add(n);cRender()};
     $('cpickgo').onclick=async()=>{if(!CPICK.picked.size){alert('Tap the spoiled letters first');return}const r=MK.completed.find(o=>o.order_id===CPICK.order_id);
       $('cpickgo').disabled=true;if(!await cFix(r,[{...CPICK.item,result:'letters',pieces:[...CPICK.picked]}],`Reprint ${CPICK.picked.size} letter${CPICK.picked.size>1?'s':''}`))$('cpickgo').disabled=false}}}
+// 0.42: a spare base (base only) for an order: its base leaves its plate, only the letters are printed
+async function useSpareBase(oid,uid,b,after){
+  if(!confirm(`Use the spare base for ${oid}?\n\nCheck the piece first: not damaged, exactly the same name (letters and capitals).\n\nIf the order is in a batch, its base is taken off its base plate now (a plate with other bases is made again without it) and counts as checked good — only its letters are printed. If it isn't in a batch yet, the base is taken off as soon as its batch is built.`))return;
+  b.disabled=true;try{const r=await post(`/api/orders/${encodeURIComponent(oid)}/use-spare-base`,{uid,staff:$('vstaff')?$('vstaff').value:''});alert('Spare base: '+r.what)}catch(e){alert(e.message)}after&&after()}
+async function undoSpareBase(oid,b,after){
+  if(!confirm(`Undo the spare base for ${oid}?\n\nThe piece goes back to Spare pieces; if its base was taken off a plate, a small fix plate prints the base again.`))return;
+  b.disabled=true;try{await post(`/api/orders/${encodeURIComponent(oid)}/undo-spare-base`,{staff:$('vstaff')?$('vstaff').value:''})}catch(e){alert(e.message)}after&&after()}
+// 0.40: the label was made outside SnapSTL / undo that mark (same as Label Generated on the Pack page)
+async function labelOutside(oid,b){const r=(MK.completed||[]).find(o=>o.order_id===oid);if(!r)return;
+  if(!confirm(`Label for ${r.name} (${oid}) already printed outside SnapSTL?\n\nIt moves to Label printed and leaves this list. Press OK only if the label is really printed — a clubbed order counts for all its names.`))return;
+  b.disabled=true;try{await post(`/api/logistics/order/${encodeURIComponent(oid)}/label`,{outside:true,staff:$('vstaff')?$('vstaff').value:''})}catch(e){alert(e.message)}loadMakeIt()}
+async function labelUndo(oid,b){const r=[...(MK.labelled||[]),...(MK.completed||[])].find(o=>o.order_id===oid);
+  if(!confirm(`Undo "label printed" for ${r?r.name+' ('+oid+')':oid}?\n\nIt goes back to Completed, waiting for its label.`))return;
+  b.disabled=true;try{await post(`/api/logistics/order/${encodeURIComponent(oid)}/label`,{undo:true})}catch(e){alert(e.message)}loadMakeIt()}
+const OUTSIDE='Printed outside SnapSTL';
+function lHow(r){const by=r.label_by||'';return by==='SnapSTL label'?'SnapSTL':by.startsWith(OUTSIDE)?'Printed outside'+(by.includes(' · ')?' · '+esc(by.split(' · ')[1]):''):by==='logistics'?'Label Generated (Pack page)':r.label_at?esc(by):'On ShopDeck'}
+function lRender(){if(!MK||!$('mklabelled'))return;const days=+$('ldays').value,q=$('lsearch').value.trim().toLowerCase(),since=days?Date.now()/1000-days*86400:0;
+  const L=(MK.labelled||[]).filter(r=>(!MKVPROD||r.product===MKVPROD)&&(!since||(r.label_at||r.checked_at||r.made_at||0)>=since)&&(!q||(r.name||'').toLowerCase().includes(q)||(r.order_id||'').toLowerCase().includes(q)))
+    .sort((a,b)=>(b.label_at||b.checked_at||0)-(a.label_at||a.checked_at||0));
+  $('mklabelled').innerHTML=L.length?L.map(r=>{const undo=(r.label_by||'').startsWith(OUTSIDE)&&r.label_at&&Date.now()/1000-r.label_at<7*86400;
+    return `<tr><td><b>${esc(r.name)}</b> ${sw(r.color)}${r.quantity>1?` <span class="pill">×${r.quantity}</span>`:''}</td><td class="fn" style="font-size:12px">${esc(r.order_id)}</td><td>${esc(r.checked_by||'')}</td><td class="hint">${r.label_at?new Date(r.label_at*1000).toLocaleString():'—'}</td><td>${lHow(r)}</td><td style="white-space:nowrap"><button class="small" data-lreprint="${esc(r.order_id)}" title="Print the same label again (lost, stuck on the wrong parcel, printer jam) — nothing changes on ShopDeck">Reprint label</button>${undo?` <button class="small" data-lundo="${esc(r.order_id)}" title="The label was not printed: back to Completed">Undo</button>`:''}</td></tr>`}).join('')
+    :'<tr><td colspan="6" class="empty">No labels printed in this period</td></tr>';
+  document.querySelectorAll('#mklabelled [data-lundo]').forEach(b=>b.onclick=()=>labelUndo(b.dataset.lundo,b));
+  document.querySelectorAll('#mklabelled [data-lreprint]').forEach(b=>b.onclick=async()=>{const r=(MK.labelled||[]).find(o=>o.order_id===b.dataset.lreprint);
+    if(!confirm(`Print the label for ${r?r.name+' ('+r.order_id+')':b.dataset.lreprint} again?
+
+The same label SnapSTL saved is printed again on the label printer — nothing changes on ShopDeck. Use it only for this parcel; throw away a wrong or spoiled copy.`))return;
+    b.disabled=true;try{await post('/api/labels/reprint-order',{order_id:b.dataset.lreprint});b.textContent='Printed again'}catch(e){alert(e.message);b.disabled=false}})}
+$('ldays').onchange=()=>MK&&lRender();$('lsearch').oninput=()=>MK&&lRender();
 $('cdays').onchange=()=>MK&&cRender();$('csearch').oninput=()=>MK&&cRender();
 $('call').onchange=()=>{for(const r of cRows())$('call').checked?CSEL.add(r.order_id):CSEL.delete(r.order_id);cRender()};
 $('cslip').onclick=()=>{const L=cRows().filter(r=>!CSEL.size||CSEL.has(r.order_id));if(!L.length){alert('Nothing to put on the slip');return}
@@ -2627,7 +2670,9 @@ try{$('mkbycolor').checked=localStorage.getItem('mkbycolor')==='1'}catch{}
 function farmMsgs(st,printers){return st.connected?(st.error?`<div class="e">${esc(st.error)}</div>`:'')
       :st.reachable?`<div class="w">Bambuddy is running at <code>${esc(st.url)}</code> but SnapSTL isn't connected — <a href="#" data-go="settings:connections">Settings → Connections</a>.</div>`
       :`<div class="e">Bambuddy isn't answering at <code>${esc(st.url||'')}</code>. It's installed with SnapSTL and starts at login — re-run the SnapSTL installer if it's missing.</div>`}
-async function loadMakeIt(){let r;try{r=await api('/api/makeit')}catch(e){$('mkmsgs').innerHTML=`<div class="e">${esc(e.message)}</div>`;return}MK=r;
+async function loadMakeIt(){let r;try{r=await api('/api/makeit')}catch(e){$('mkmsgs').innerHTML=`<div class="e">${esc(e.message)}</div>`;return}
+  // 0.40: Completed = waiting for the label (and doubtful outside marks); Label printed = the rest
+  const comp=r.completed||[];r.labelled=comp.filter(o=>o.tab==='ship_it'&&!o.label_doubt);r.completed=comp.filter(o=>o.tab!=='ship_it'||o.label_doubt);MK=r;
   const st=r.status;$('bbopen').href=st.url;$('bbopen').hidden=!st.reachable||!META.local;
   const rows=[...r.bases,...r.names];
   const need=[...new Set(rows.filter(x=>x.slice&&x.slice.state==='needs_presets').map(x=>x.slice.printer))];
@@ -2642,10 +2687,7 @@ async function loadMakeIt(){let r;try{r=await api('/api/makeit')}catch(e){$('mkm
   $('mknow').innerHTML=r.printers.length?`<div class="mknow"><b>Free for the next print:</b> ${nw.free.length?nw.free.map(p=>`<span class="nchip" title="${esc(p.spools.map(s=>s.color).filter(Boolean).join(', ')||'no filament reported')}">${esc(p.name)}${rtag(mkPrinter(p.id).role)} ${p.spools.slice(0,4).map(s=>`<span class="swatch" style="background:${esc(hx(s))}"></span>`).join('')}${(()=>{const x=pickFor(p.id);if(!x)return ' <span class="hint">nothing for it</span>';const c=x.choices.find(y=>y.id===p.id),m=c&&c.est?c.est.min:null;return ` <span class="hint">next: ${x.kind==='bases'?'Bases':x.kind==='stands'?'Stand':'Letters '+esc(x.colors[0]||'')} · ${esc(x.names.slice(0,3).join(', '))}${m?` · ≈ ${mkDur(m)}, done ~${mkClock(Date.now()+m*60000)}`:''}</span>`})()} <button class="small primary" data-pnext="${p.id}" title="Pick the best plate for this printer (its role, the filament loaded) and start it">Print next</button></span>`).join(''):'<span class="hint">none right now</span>'}${nw.clear.length?` <span class="pill warn">Bed to clear: ${nw.clear.map(esc).join(', ')}</span>`:''} <span class="hint">· ${nw.busy} busy${nw.offline?` · ${nw.offline} offline`:''}</span></div>`
     +((nw.printing||[]).length?`<div class="mknow"><b>Printing:</b> ${nw.printing.map(p=>`<span class="nchip" style="flex-direction:column;align-items:flex-start;border-radius:8px;padding:3px 8px"><span>${esc(p.name)} · ${Math.round(p.progress||0)}%</span>${p.remaining?`<b style="font-size:12px">ready at ${finishAt(p.remaining)}</b>`:''}</span>`).join('')}</div>`:''):'';
   document.querySelectorAll('[data-pnext]').forEach(x=>x.onclick=()=>printNext(+x.dataset.pnext));
-  // 0.36: AMS slots not loaded as planned
-  const iss=r.printers.filter(p=>(p.slot_issues||[]).length);
-  $('mkslots').innerHTML=iss.length?`<div class="msgs">${iss.map(p=>`<div class="e"><b>${esc(p.name)}</b>${rtag(p.role)}: ${p.slot_issues.map(esc).join('; ')} <a href="#" data-go="printers">Printer roles</a></div>`).join('')}</div>`:'';
-  mkMorning();if(!$('mkplan').hidden||mkPlanTime())mkPlan();
+
   $('mkinfo').innerHTML=`${r.printers.length} printer${r.printers.length===1?'':'s'} · ${busy} printing${clear?` · <a href="#" data-go="printers">${clear} waiting for the bed to be cleared</a>`:''}`;
   mkShow(MKTAB);mkRender();
   // a plate on its way to a printer: refresh every 5 s so the progress bar moves (else once a minute)
@@ -2915,7 +2957,7 @@ function fillSettings(){const m=S.model;
   $('s_name_z').value=Math.round(S.scaling.name_z_scale*100);$('s_max_length').value=S.scaling.max_length;$('o_delay').value=S.delay_between_downloads_s;$('o_dir').value=S.output_dir;$('o_dir').disabled=!META.local;$('o_dl').value=S.downloads_dir;$('o_dl').disabled=!META.local;
   $('mw_url').value=S.makerworld_url;mwHint();$('lic').value=(S.license_passwords||{})[designOf(S.makerworld_url)]||'';
   fillStands();
-  const LBS=S.labels||{};$('lb_on').checked=!!LBS.enabled;$('lb_printer').value=LBS.printer||'';$('lb_wait').value=LBS.wait_after_logistics_s??60;$('lb_couriers').value=(LBS.couriers||[]).join(', ');$('lb_sumatra').value=LBS.sumatra_path||'';$('lb_one').checked=LBS.one_at_a_time!==false;
+  const LBS=S.labels||{};$('lb_on').checked=!!LBS.enabled;$('lb_printer').value=LBS.printer||'';$('lb_wait').value=LBS.wait_after_logistics_s??60;$('lb_regen_wait').value=LBS.wait_after_regenerate_s??15;$('lb_pack_wait').value=LBS.pack_wait_s??60;$('lb_pack_tries').value=LBS.pack_tries??3;$('lb_couriers').value=(LBS.couriers||[]).join(', ');$('lb_sumatra').value=LBS.sumatra_path||'';$('lb_one').checked=LBS.one_at_a_time!==false;
   api('/api/labels/printers').then(r=>{$('lb_printers').innerHTML=r.printers.map(n=>`<option value="${esc(n)}">`).join('');$('lb_hint').textContent=(r.printers.length?'Printers here: '+r.printers.join(', ')+'. ':'')+(r.tool?'Prints with '+r.tool:'SumatraPDF not found — install it to print labels.')}).catch(()=>{});
   const L=S.logistics||{};$('lg_track').value=L.tracking_url||'';$('lg_late').value=L.late_days;$('lg_exp').value=L.express_red_days;$('lg_stuck').value=L.stuck_days;
   lgMsgs(Object.entries(L.messages||{}))}
@@ -2949,7 +2991,7 @@ function readSettings(){const s=structuredClone(S);
   s.logistics={...(S.logistics||{}),tracking_url:$('lg_track').value.trim(),late_days:parseInt($('lg_late').value,10),
     express_red_days:parseInt($('lg_exp').value,10),stuck_days:parseInt($('lg_stuck').value,10),
     messages:Object.fromEntries(lgRead().filter(([k,v])=>k&&v.trim()))};
-  s.labels={...(S.labels||{}),enabled:$('lb_on').checked,printer:$('lb_printer').value.trim(),wait_after_logistics_s:parseInt($('lb_wait').value,10),
+  s.labels={...(S.labels||{}),enabled:$('lb_on').checked,printer:$('lb_printer').value.trim(),wait_after_logistics_s:parseInt($('lb_wait').value,10),wait_after_regenerate_s:parseInt($('lb_regen_wait').value,10),pack_wait_s:parseInt($('lb_pack_wait').value,10),pack_tries:parseInt($('lb_pack_tries').value,10),
     couriers:$('lb_couriers').value.split(',').map(x=>x.trim().toUpperCase().replace(/\s+/g,'_')).filter(Boolean),sumatra_path:$('lb_sumatra').value.trim(),one_at_a_time:$('lb_one').checked};return s}
 $('lg_add').onclick=()=>{const l=lgRead();l.push(['New message','Hello {customer}, about your order {order_id}: ']);lgMsgs(l)};
 $('save').onclick=async()=>{try{S=await api('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(readSettings())});fillSettings();$('savehint').textContent='Saved';$('savehint').style.color='';loadOrders()}catch(e){$('savehint').textContent=e.message;$('savehint').style.color='var(--err)'}};
@@ -2976,18 +3018,142 @@ $('helpsave').onclick=async()=>{const b=$('helpsave');b.disabled=true;try{await 
 $('portalsave').onclick=async()=>{const b=$('portalsave');b.disabled=true;try{await post('/api/portal',{enabled:$('lan').checked,password:$('portalpw').value});$('portalpw').value='';await loadPortal()}catch(e){$('portalinfo').textContent=e.message;$('portalinfo').style.color='var(--err)'}finally{b.disabled=false}};
 
 // ---------- settings sections ----------
-const SETSECS=[['setup','Setup'],['product','Product'],['stands','Name stands'],['plates','Plates'],['folders','Folders'],['connections','Connections'],['maintenance','Maintenance'],['logistics','Logistics'],['staff','Staff'],['usage','Usage']];
+const SETSECS=[['setup','Setup'],['product','Product'],['stands','Name stands'],['plates','Plates'],['folders','Folders'],['connections','Connections'],['shopdeck','ShopDeck'],['maintenance','Maintenance'],['logistics','Logistics'],['staff','Staff'],['usage','Usage']];
 let SETSEC='setup';try{SETSEC=localStorage.getItem('setsec')||'setup'}catch{}
 function setSec(sec){if(!SETSECS.some(x=>x[0]===sec))sec='setup';SETSEC=sec;try{localStorage.setItem('setsec',sec)}catch{}
   document.querySelectorAll('#t-settings [data-sec]').forEach(d=>d.hidden=d.dataset.sec!==sec);
-  $('savebar').hidden=!['product','stands','plates','folders','logistics'].includes(sec);if(sec==='usage')loadUsage();if(sec==='folders')loadReportImport();if(sec==='staff')loadStaff();
+  $('savebar').hidden=!['product','stands','plates','folders','logistics'].includes(sec);if(sec==='usage')loadUsage();if(sec==='folders')loadReportImport();if(sec==='staff')loadStaff();if(sec==='shopdeck')loadShopDeck();
   $('setchips').innerHTML=SETSECS.map(([k,l])=>`<button data-ss="${k}" class="${k===sec?'on':''}">${l}</button>`).join('');
   document.querySelectorAll('[data-ss]').forEach(b=>b.onclick=()=>setSec(b.dataset.ss))}
 // ---------- Settings → Folders: reports from Downloads (0.26) ----------
 async function loadReportImport(){try{const r=await api('/api/report-import');$('riauto').checked=r.on;
   $('riinfo').innerHTML=`Watched folder: <code>${esc(r.folder)}</code> (checked every minute; files saved in the last 2 days, each once).`+(r.last.length?` Last: ${r.last.map(x=>esc(x.file)+(x.ok?` — ${x.new} new, ${x.updated} updated`:` — ${esc(x.error)}`)).join('; ')}`:'')}catch{}}
 $('riauto').onchange=async()=>{try{await post('/api/report-import',{on:$('riauto').checked})}catch(e){alert(e.message)}loadReportImport()};
+// ---------- Today's work (0.39; English only since 0.40): what to do next at the printers ----------
+const TD={en:{title:"Today's work",refresh:'Refresh',now:'Do now',other:'Other work',next:'Coming up — when each printer is free',
+  th_p:'Printer',th_s:'State',th_e:'Ends',
+  ph:{day:'Day',prep:'Night prep',round:'Night round',night:'Night'},
+  phtext:{day:'Plates are sized to finish while you are here. Do the steps below, top to bottom.',
+    prep:'Night plates are being got ready. From {round} every printer gets its night plate.',
+    round:'Before you leave: put a night plate on every free printer. Leave the ones still printing.',
+    night:'Night — starts again at {start}.'},
+  clear:'Take the plate off and clean it',put:'then start',bases:'bases',letters:'letters',stands:'name stand',
+  hours:'h',ends:'ends',nightplate:'night plate',split:'(split {n} off a {of}-base plate — by itself)',
+  start:'Start',starting:'Starting…',started:'Started on {p}',confirm:'Is the plate on {p} off and clean?',
+  fix:'reprint',express:'Express',none:'No printer is free right now.',nextfree:'Next free: {p} at ~{t}.',
+  meanwhile:'Meanwhile: check prints, make labels, or help with sticking/packing.',
+  verify:'Check prints',verifyh:'printed parts to check',open:'Open',labels:'Make labels',labelsh:'orders made — labels to make',
+  printing:'printing',idle:'free',offline:'off / offline',startingp:'starting',nightend:'ends at night — nothing to do',
+  bedcheck:'plate to take off',nightready:'Night plates: {have} ready (3 bases), printers {need}',merged:'merged today: {n}',
+  short:'Not enough 3-base plates yet — small ones are merged by themselves; if still short, Make next batch below.',notconn:'Not connected to Bambuddy — no printers.',
+  care:'Maintenance first (~{m} min)',full:'Full service (~{m} min) — every task below, once',caredone:'Done',careonly:'Maintenance (~{m} min) — the printer is free',
+  careconfirm:'{p}: all of these done?\n\n{list}',carefull:'{p}: full service done — every task on the list?',caresaved:'{p}: maintenance saved in Bambuddy',
+  carewait:'Full service still to do (one a day, in this order): {list}',failed:'failed {t}',skip:'Skip',
+  soundon:'Sound: on',soundoff:'Sound: off',
+  planh:'Rough times. Day plates end by {last}; then every printer gets its night plate. Re-planned every minute.',
+  planshort:'Plates for about {ready} bases are ready; the plan needs about {need} more today and tonight.',
+  short2:'The day plan needs more base plates than are ready ({ready} ready, about {need} needed).',
+  mknext:'Make next batch ({n} oldest orders)',mkconfirm:'Make a batch of the {n} oldest organizer orders in To make (Express first)?\n\nTheir models download and the plates build by themselves (about an hour).',
+  mkdone:'Batch #{b} made with {n} orders — its plates build by themselves.',coming:'{n} batch(es) are being made — their plates come soon.',
+  mergel:'— merge the letters: {names}',mergeb:'Make a night plate (3 bases): {names}',merge:'Merge',mergeok:'Merged: {names}',
+  mergeconfirm:'Merge these plates onto one?\n\n{names}\n\nSame size, no scaling. Split back on Print undoes it before printing.',
+  splitconfirm:'{p}: split {n} off the {of}-base plate and start it? The other {r} go on their own plate for the next printer.',
+  sl_printing:'printing',sl_bases:'{n} bases',sl_names:'letters',sl_stands:'name stand',sl_night:'night'}};
+const TDL='en';
+let TDB=null,TDTIMER=null;
+const tdT=(k,v={})=>{let s=k.split('.').reduce((o,x)=>o&&o[x],TD[TDL])??k;for(const[a,b]of Object.entries(v))s=s.replaceAll('{'+a+'}',b);return s};
+const tdClock=t=>new Date(t*1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+async function loadToday(){clearTimeout(TDTIMER);TDTIMER=setTimeout(()=>{if(tab==='today'&&!document.hidden)loadToday()},60000);
+  try{TDB=await api('/api/today')}catch(e){$('tdmsg').innerHTML=`<div class="e">${esc(e.message)}</div>`;return}renderToday()}
+function renderToday(){const b=TDB;if(!b)return;
+  for(const[id,k]of[['tdtitle','title'],['tdrefresh','refresh'],['tdnowh','now'],['tdotherh','other'],['tdnexth','next'],['tdthp','th_p'],['tdths','th_s'],['tdthe','th_e']])$(id).textContent=tdT(k);
+  $('tdclock').textContent=new Date().toLocaleString([], {weekday:'long',hour:'numeric',minute:'2-digit'});
+  $('tdphase').textContent=tdT('ph.'+b.phase);$('tdphase').className='pill '+(b.phase==='round'?'warn':b.phase==='night'?'info':'ok');
+  $('tdphasetext').textContent=tdT('phtext.'+b.phase,{round:tdClock(b.night.round_from),start:b.shift.start});
+  const N=b.night;$('tdnight').innerHTML=(b.phase==='prep'||b.phase==='round')?`<div class="msgs"><div class="${N.three_base_plates>=N.printers?'o':'w'}">${tdT('nightready',{have:N.three_base_plates,need:N.printers})}${N.merged&&N.merged.length?' · '+tdT('merged',{n:N.merged.length}):''}${N.three_base_plates<N.printers?' '+tdT('short'):''}</div></div>`:'';
+  const care={};for(const c of b.care||[])care[c.printer_id]=c;
+  const careBox=(c,only)=>`<div class="tdcare"><b>${c.full?tdT('full',{m:c.minutes}):only?tdT('careonly',{m:c.minutes}):tdT('care',{m:c.minutes})}</b><ul style="margin:4px 0 6px;padding-left:20px">${c.items.map(i=>`<li><b>${esc(i.name)}</b> — ${esc(i.how)}</li>`).join('')}</ul><button class="small primary" data-tdcare="${c.printer_id}">${tdT('caredone')}</button></div>`;
+  const withTask=new Set(b.tasks.map(t=>t.printer_id));
+  const careOnly=(b.care||[]).filter(c=>!withTask.has(c.printer_id)).map(c=>`<div class="tdtask"><span class="pn">${esc(c.printer)}</span><div class="what">${careBox(c,true)}</div></div>`).join('');
+  $('tdcarewait').textContent=(b.care_waiting||[]).length?tdT('carewait',{list:b.care_waiting.map(n=>n.split(' ')[0]).join(', ')}):'';
+  const F=b.failures||[];$('tdfailcard').hidden=!F.length;
+  $('tdfail').innerHTML=F.map((f,i)=>`<div class="tdtask fail"><span class="pn">${esc((f.printer||'').split(' ')[0]||'?')}</span><div class="what"><b>${esc(f.print_name)}</b> <span class="hint">· ${tdT('failed',{t:tdClock(Date.parse(f.failed_at)/1000)})}${f.hours?` · after ${f.hours} h`:''}</span>
+    <div class="tdreasons">${Object.entries(b.reasons||{}).map(([k,l])=>`<button data-tdfail="${i}" data-r="${k}">${esc(l)}</button>`).join('')}<button class="small" data-tdfail="${i}" data-r="">${tdT('skip')}</button></div></div></div>`).join('');
+  document.querySelectorAll('[data-tdfail]').forEach(x=>x.onclick=()=>tdFail(+x.dataset.tdfail,x.dataset.r,x));
+  tdSoundCheck(b);tdPlan(b);tdActions(b);
+  if(!b.connected){$('tdtasks').innerHTML=`<div class="msgs"><div class="e">${tdT('notconn')}</div></div>`}
+  else if(!b.tasks.length&&careOnly)$('tdtasks').innerHTML=careOnly;
+  else if(!b.tasks.length){const nx=b.printing.find(x=>x.ends_at&&x.ends_at===b.next_end);
+    $('tdtasks').innerHTML=`<p style="font-size:16px">${tdT('none')} ${nx?tdT('nextfree',{p:esc(nx.printer),t:tdClock(nx.ends_at)}):''}</p><p class="hint">${tdT('meanwhile')}</p>`}
+  else $('tdtasks').innerHTML=b.tasks.map((t,i)=>{const kind=t.kind==='names'?tdT('letters'):t.kind==='stands'?tdT('stands'):`${t.n} ${tdT('bases')}`;
+    const col=t.kind==='names'&&t.colors.length?` <span class="step">${esc(t.colors[0])}</span>`:'';
+    return `<div class="tdtask ${t.night?'night':''}"><span class="pn">${esc(t.printer)}</span><div class="what">
+      ${t.bed==='check'?`<div><span class="step">1</span>${tdT('clear')}</div>`:''}${care[t.printer_id]?careBox(care[t.printer_id],false):''}
+      <div><span class="step">${t.bed==='check'?2:1}</span>${t.bed==='check'?tdT('put')+': ':''}<b>${kind}</b>${col} — ${esc(t.names.join(', '))}${t.fix?` <span class="pill warn">${tdT('fix')}</span>`:''}${t.express?` <span class="pill err">${tdT('express')}</span>`:''}</div>
+      <div class="hint">~${t.hours} ${tdT('hours')} · ${tdT('ends')} ~${tdClock(t.ends_at)}${t.night?` · <b>${tdT('nightplate')}</b>`:''}${t.split?' · '+tdT('split',{n:t.split[0],of:t.split[0]+t.split[1]}):''}</div></div>
+      <button class="primary go" data-tdgo="${i}">${tdT('start')}</button></div>`}).join('')+careOnly;
+  document.querySelectorAll('[data-tdgo]').forEach(x=>x.onclick=()=>tdStart(+x.dataset.tdgo,x));
+  document.querySelectorAll('[data-tdcare]').forEach(x=>x.onclick=()=>tdCare(+x.dataset.tdcare,x));
+  $('tdother').innerHTML=`<div class="tdbox"><span class="hint">${tdT('verifyh')}</span><b>${b.verify}</b><button class="small" id="tdgover">${tdT('verify')}</button></div>
+    <div class="tdbox"><span class="hint">${tdT('labelsh')}</span><b>${b.to_pack}</b><button class="small" id="tdgolab">${tdT('labels')}</button></div>`;
+  $('tdgover').onclick=()=>{show('makeit');mkShow('verify')};$('tdgolab').onclick=()=>{show('makeit');mkShow('completed')};
+  $('tdnext').innerHTML=b.printing.map(x=>`<tr><td><b>${esc(x.printer)}</b></td><td>${x.state==='printing'?`${tdT('printing')}${x.progress!=null?` ${Math.round(x.progress)}%`:''}`:x.state==='idle'?(x.bed==='check'?`<span class="pill warn">${tdT('bedcheck')}</span>`:tdT('idle')):x.state==='offline'?`<span class="pill err">${tdT('offline')}</span>`:tdT('startingp')}</td><td>${x.ends_at?tdClock(x.ends_at)+(x.night?` <span class="hint">· ${tdT('nightend')}</span>`:''):''}</td></tr>`).join('')}
+async function tdStart(i,btn){const t=TDB.tasks[i];if(!t)return;
+  if(t.bed==='check'&&!confirm(tdT('confirm',{p:t.printer})))return;
+  if(t.split&&!confirm(tdT('splitconfirm',{p:t.printer,n:t.split[0],of:t.split[0]+t.split[1],r:t.split[1]})))return;
+  btn.disabled=true;btn.textContent=tdT('starting');$('tdmsg').innerHTML='';
+  const body={batch_id:t.batch_id,file:t.file,printer_id:t.printer_id,split:t.split,bed_clear:t.bed==='check'};
+  try{await post('/api/today/start',body);$('tdmsg').innerHTML=`<div class="o">${esc(tdT('started',{p:t.printer}))}</div>`}
+  catch(e){if(/finished print on its bed/.test(e.message)&&confirm(tdT('confirm',{p:t.printer}))){try{await post('/api/today/start',{...body,bed_clear:true});$('tdmsg').innerHTML=`<div class="o">${esc(tdT('started',{p:t.printer}))}</div>`}catch(e2){$('tdmsg').innerHTML=`<div class="e">${esc(e2.message)}</div>`}}
+    else $('tdmsg').innerHTML=`<div class="e">${esc(e.message)}</div>`}
+  loadToday()}
+$('tdrefresh').onclick=loadToday;
+// 0.43: the day plan per printer, and plates to get ready (Make next batch, merges) — each with a confirmation
+function tdPlan(b){const P=b.plan;if(!P){$('tdplan').innerHTML='';return}
+  $('tdplanh').textContent=tdT('planh',{last:tdClock(P.last)})+(P.short?' '+tdT('planshort',{ready:P.ready,need:P.need}):'');
+  const slot=s=>`<span class="tdslot ${s.now?'now':''} ${s.night?'night':''}">${s.kind==='printing'?tdT('sl_printing'):s.kind==='bases'?(s.n===1?'1 base':tdT('sl_bases',{n:s.n})):tdT('sl_'+s.kind)}${s.night&&s.kind!=='printing'?' · '+tdT('sl_night'):''} ${s.now&&s.kind==='printing'?'→ '+tdClock(s.end):tdClock(s.start)+'→'+tdClock(s.end)}</span>`;
+  $('tdplan').innerHTML=P.printers.map(r=>`<tr><td><b>${esc(r.printer.split(' ')[0])}</b> <span class="hint">${esc(r.role)}</span></td><td>${r.slots.map(slot).join(' ')}</td></tr>`).join('')||'<tr><td colspan="2" class="empty">No printer connected</td></tr>'}
+function tdActions(b){const P=b.plan||{},out=[];
+  if(P.short>0&&b.to_make>0){
+    if(b.batches_coming)out.push(`<div class="msgs"><div class="o">${tdT('coming',{n:b.batches_coming})}</div></div>`);
+    else{const n=Math.min(b.batch_size||50,b.to_make);out.push(`<div class="tdtask"><div class="what">${tdT('short2',{ready:P.ready,need:P.need})}</div><button class="primary" id="tdmknext" data-n="${n}">${tdT('mknext',{n})}</button></div>`)}}
+  (b.merge||[]).forEach((s,i)=>out.push(`<div class="tdtask"><div class="what">${sw(s.color)} ${esc(tdT('mergel',{c:s.color,names:s.plates.map(p=>p.names.join(', ')).join(' + ')}))}</div><button data-tdmerge="l${i}">${tdT('merge')}</button></div>`));
+  (b.merge_bases||[]).forEach((s,i)=>out.push(`<div class="tdtask night"><div class="what">${esc(tdT('mergeb',{names:s.plates.map(p=>p.names.join(', ')).join(' + ')}))}</div><button data-tdmerge="b${i}">${tdT('merge')}</button></div>`));
+  $('tdactcard').hidden=!out.length;$('tdact').innerHTML=out.join('');
+  if($('tdmknext'))$('tdmknext').onclick=async e=>{const n=+e.target.dataset.n;if(!confirm(tdT('mkconfirm',{n})))return;e.target.disabled=true;
+    try{const r=await post('/api/batches/next',{count:n,product:'organizer'});$('tdmsg').innerHTML=`<div class="o">${esc(tdT('mkdone',{b:r.batch_id,n:r.orders}))}</div>`}catch(x){$('tdmsg').innerHTML=`<div class="e">${esc(x.message)}</div>`}loadToday()};
+  document.querySelectorAll('[data-tdmerge]').forEach(x=>x.onclick=async()=>{const k=x.dataset.tdmerge,s=(k[0]==='l'?b.merge:b.merge_bases)[+k.slice(1)];if(!s)return;
+    const names=s.plates.map(p=>p.names.join(', ')).join(' + ');if(!confirm(tdT('mergeconfirm',{names})))return;x.disabled=true;
+    try{const r=await post('/api/makeit/merge',{plates:s.plates.map(p=>({batch_id:p.batch_id,file:p.file})),staff:$('vstaff')?$('vstaff').value:''});$('tdmsg').innerHTML=`<div class="o">${esc(tdT('mergeok',{names:r.names}))}</div>`}catch(e){$('tdmsg').innerHTML=`<div class="e">${esc(e.message)}</div>`}loadToday()})}
+// 0.41: maintenance Done (ticked in Bambuddy), why a print failed (one tap), a loud sound for new work
+async function tdCare(pid,btn){const c=(TDB.care||[]).find(x=>x.printer_id===pid);if(!c)return;
+  if(!confirm(c.full?tdT('carefull',{p:c.printer}):tdT('careconfirm',{p:c.printer,list:c.items.map(i=>'• '+i.name).join('\n')})))return;
+  btn.disabled=true;try{await post('/api/care/done',{printer_id:pid,item_ids:c.items.map(i=>i.id),full:c.full,staff:$('vstaff')?$('vstaff').value:''});$('tdmsg').innerHTML=`<div class="o">${esc(tdT('caresaved',{p:c.printer}))}</div>`}
+  catch(e){$('tdmsg').innerHTML=`<div class="e">${esc(e.message)}</div>`}loadToday()}
+async function tdFail(i,reason,btn){const f=(TDB.failures||[])[i];if(!f)return;
+  document.querySelectorAll(`[data-tdfail="${i}"]`).forEach(x=>x.disabled=true);
+  try{await post('/api/care/failure',{...f,reason,staff:$('vstaff')?$('vstaff').value:''})}catch(e){alert(e.message)}loadToday()}
+let TDSOUND=true,TDSEEN=null;try{TDSOUND=localStorage.getItem('tdsound')!=='off'}catch{}
+let TDAUDIO=null;const tdAudio=()=>{try{TDAUDIO=TDAUDIO||new (window.AudioContext||window.webkitAudioContext)();if(TDAUDIO.state==='suspended')TDAUDIO.resume()}catch{}return TDAUDIO};
+document.addEventListener('click',()=>{if(TDSOUND)tdAudio()},{once:true});  // browsers allow sound only after a first click
+function tdBeep(){const a=tdAudio();if(!a)return;const t0=a.currentTime;
+  for(let k=0;k<3;k++)for(const[f,dt]of[[880,0],[1320,0.18]]){const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;
+    g.gain.setValueAtTime(0.9,t0+k*0.6+dt);g.gain.exponentialRampToValueAtTime(0.001,t0+k*0.6+dt+0.17);o.connect(g).connect(a.destination);o.start(t0+k*0.6+dt);o.stop(t0+k*0.6+dt+0.18)}}
+function tdSoundCheck(b){const keys=new Set([...b.tasks.map(t=>'p'+t.printer_id),...(b.care||[]).map(c=>'p'+c.printer_id),...(b.failures||[]).map(f=>'f'+f.archive_id)]);
+  const fresh=TDSEEN&&[...keys].some(k=>!TDSEEN.has(k));TDSEEN=keys;if(fresh&&TDSOUND)tdBeep();
+  $('tdsound').textContent=tdT(TDSOUND?'soundon':'soundoff')}
+$('tdsound').onclick=()=>{TDSOUND=!TDSOUND;try{localStorage.setItem('tdsound',TDSOUND?'on':'off')}catch{}if(TDSOUND){tdAudio();tdBeep()}$('tdsound').textContent=tdT(TDSOUND?'soundon':'soundoff')};
+
 // ---------- Stats (0.26) ----------
+function stCare(c){if(!c||!$('stcare'))return;const wk=d=>new Date(d+'T12:00:00').toLocaleDateString([], {day:'numeric',month:'short'});
+  const when=t=>t?new Date(t*1000).toLocaleDateString([], {day:'numeric',month:'short'}):'<span class="hint">—</span>';
+  $('stcarehead').innerHTML=`<th>Printer</th>${c.weeks.map(w=>`<th style="text-align:right">Week of ${wk(w)}</th>`).join('')}<th>Full service</th><th>Last maintenance</th><th>Why prints failed (30 days)</th>`;
+  $('stcare').innerHTML=c.printers.map(p=>`<tr><td><b>${esc(p.printer)}</b></td>${p.weeks.map(w=>{const pct=w.prints?Math.round(100*w.failed/w.prints):null;
+      return `<td style="text-align:right">${w.prints?`<span class="${pct>=10?'reason':''}">${pct}%</span> <span class="hint">${w.failed}/${w.prints}</span>`:'<span class="hint">—</span>'}</td>`}).join('')}
+    <td>${when(p.full_at)}</td><td>${when(p.tasks_at||p.full_at)}</td><td class="hint">${Object.entries(p.reasons).map(([k,n])=>`${esc(k)} ${n}`).join(' · ')||'—'}</td></tr>`).join('')||`<tr><td colspan="${c.weeks.length+4}" class="empty">No prints yet</td></tr>`;
+  $('stcarestate').innerHTML=c.set_up?'Maintenance is set up in Bambuddy. <button class="small" id="stcaresetup">Set up again</button>':`<b>Maintenance not set up in Bambuddy yet</b>${c.error?' ('+esc(c.error)+')':''}. <button class="small primary" id="stcaresetup">Set up now</button>`;
+  $('stcaresetup').onclick=async()=>{if(!confirm('Set our maintenance tasks and intervals in Bambuddy?\n\nAdds the missing tasks to each printer, sets their intervals and turns off Clean Build Plate. Nothing is ticked.'))return;
+    try{const x=await post('/api/care/setup',{});alert(`Done: ${x.made.length} task types made, ${x.assigned} assigned, ${x.changed} changed.`)}catch(e){alert(e.message)}loadStats()}}
 async function loadPrintTimes(){try{const r=await api('/api/stats/print-times');const f=x=>x?`<td style="text-align:right">${x.b}</td><td style="text-align:right">${Math.round(x.a)} min</td><td style="text-align:right">${x.n}</td>`:'<td style="text-align:right" class="hint">—</td><td></td><td style="text-align:right" class="hint">too few</td>';
   $('stptime').innerHTML=r.rows.map(x=>`<tr><td>${esc(x.printer)}</td><td>${esc(x.model)}</td>${f(x.bases)}${f(x.names)}</tr>`).join('')+(r.all&&(r.all.bases||r.all.names)?`<tr><td><b>All printers</b></td><td></td>${f(r.all.bases)}${f(r.all.names)}</tr>`:'')||'<tr><td colspan="8" class="empty">No prints done yet</td></tr>'}
   catch(e){$('stptime').innerHTML=`<tr><td colspan="8" class="reason">${esc(e.message)}</td></tr>`}}
@@ -3004,6 +3170,8 @@ async function loadStats(){loadPrintTimes();let r;try{r=await api('/api/stats?da
     +tile('Oldest order waiting',dt(b.oldest),b.oldest?`${Math.floor((Date.now()-new Date(b.oldest+'T00:00:00'))/864e5)} days ago`:'',b.oldest&&(Date.now()-new Date(b.oldest+'T00:00:00'))/864e5>=7?'bad':'')
     +tile('Ready to pack',b.to_pack,'made, no label yet')
     +tile('Plates printed today',t.plates,'')
+    +tile('Labels today',`${r.labels_since?t.labels_all:'—'} · ${t.labels_snapstl}`,'all on ShopDeck · from SnapSTL')
+    +tile('Shipped today',`${t.ship_orders} · ${t.ship_pcs}`,'parcels picked up · pieces')
     +tile('Order → made',r.times.order_to_made!=null?r.times.order_to_made+' days':'—','average, orders made in this period')
     +tile('Order → shipped',r.times.order_to_shipped!=null?r.times.order_to_shipped+' days':'—','average (courier pickup)')
     +tile('Fixes',r.rates.fix_pct+'%','of checked parts needed a fix',r.rates.fix_pct>=10?'bad':'')
@@ -3014,31 +3182,59 @@ async function loadStats(){loadPrintTimes();let r;try{r=await api('/api/stats?da
   $('stchart').innerHTML=`<div class="stchart">${r.days.map(d=>`<div class="stcol" title="${dt(d.day)}: made ${d.made} · new ${d.new} · plates ${d.plates}"><i class="m" style="height:${100*d.made/mx}%"></i><i class="n" style="height:${100*d.new/mx}%"></i>${t.target?`<span class="tg" style="bottom:${100*t.target/mx}%"></span>`:''}</div>`).join('')}</div>
     <div class="stlbl">${r.days.map((d,i)=>`<span>${i%Math.ceil(r.days.length/10)===0?dt(d.day):''}</span>`).join('')}</div>
     <p class="hint"><span class="swatch" style="background:var(--ok)"></span> made · <span class="swatch" style="background:var(--line)"></span> new orders${t.target?' · dashed line: daily target':''}</p>`;
+  $('stlabsince').textContent=r.labels_since?dt(r.labels_since):'when ShopDeck was connected (none yet)';
+  stCare(r.care);
+  $('stfloor').innerHTML=r.days.slice().reverse().map(d=>`<tr><td>${dt(d.day)}</td><td style="text-align:right">${r.labels_since&&d.day>=r.labels_since?d.labels_all:'<span class="hint">—</span>'}</td><td style="text-align:right">${d.labels_snapstl||0}</td><td style="text-align:right">${d.ship_orders||0}</td><td style="text-align:right">${d.ship_pcs||0}</td><td>${d.ship_orders?`<button class="small" data-shipday="${d.day}">Names</button>`:''}</td></tr>`).join('');
+  document.querySelectorAll('[data-shipday]').forEach(b=>b.onclick=()=>loadShipLog(b.dataset.shipday));
   $('stprinters').innerHTML=r.printers.length?r.printers.map(p=>`<tr><td>${esc(p.name||'—')}</td><td style="text-align:right">${p.done||0}</td><td style="text-align:right">${p.failed||0}${p.fail_pct?` <span class="hint">(${p.fail_pct}%)</span>`:''}</td><td style="text-align:right">${p.hours||'—'}</td><td class="hint">${p.last?new Date(p.last*1000).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No prints in this period</td></tr>';
   $('stcheckers').innerHTML=r.checkers.length?r.checkers.map(c=>`<tr><td>${esc(c.name)}</td><td style="text-align:right">${c.good||0}</td><td style="text-align:right">${c.problems||0}${c.problem_pct?` <span class="hint">(${c.problem_pct}%)</span>`:''}</td><td style="text-align:right">${c.orders||0}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">No checks in this period</td></tr>';
   if($('stsettarget'))$('stsettarget').onclick=async e=>{e.preventDefault();const v=prompt('How many orders should be made per day? (0 = no target)',t.target||'');if(v===null)return;
     try{await post('/api/stats/target',{target:+v||0});loadStats()}catch(err){alert(err.message)}}}
 $('stdays').onchange=loadStats;$('strefresh').onclick=loadStats;
-// ---------- Settings → Staff (0.25.1): people, their PINs, the owner PIN ----------
-let STAFF=null,OWNERPIN='';
+// 0.38: one day's courier pickups, one row per parcel (kept as long as the report lines are)
+async function loadShipLog(day){const box=$('stshiplog');box.innerHTML='<p class="hint">Loading…</p>';let r;
+  try{r=await api('/api/stats/shipped?day='+encodeURIComponent(day))}catch(e){box.innerHTML=`<div class="e">${esc(e.message)}</div>`;return}
+  const nice=new Date(day+'T12:00:00').toLocaleDateString([], {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  box.innerHTML=`<h3>Shipped on ${esc(nice)}: ${r.orders} parcel${r.orders===1?'':'s'}, ${r.pcs} piece${r.pcs===1?'':'s'} <a class="btn small" href="/api/stats/shipped?day=${encodeURIComponent(day)}&csv=1">Download CSV</a> <button class="small" id="stshipclose">Close</button></h3>
+    <p class="hint">${Object.entries(r.by_product).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`${esc(p)} ${n}`).join(' · ')||'Nothing picked up that day (or no report with that day yet).'}</p>
+    ${r.rows.length?`<div class="tw"><table><thead><tr><th>Order</th><th>Product</th><th style="text-align:right">Pieces</th><th>Name printed</th><th>Customer</th><th>From</th></tr></thead><tbody>${r.rows.map(p=>p.items.map((it,i)=>`<tr><td><code>${esc(p.order_ids[i])}</code></td><td>${esc(it.product)}</td><td style="text-align:right">${it.qty}</td><td>${esc(it.name)}</td><td>${i?'':esc(p.customer)}</td><td class="hint">${i?'':esc(p.source)}</td></tr>`).join('')).join('')}</tbody></table></div>`:''}`;
+  $('stshipclose').onclick=()=>{box.innerHTML=''};$('stshipday').value=day}
+$('stshipopen').onclick=()=>{if($('stshipday').value)loadShipLog($('stshipday').value)};
+// ---------- Settings → ShopDeck (0.37): the partner API, live order status ----------
+const sdMsg=(m,bad)=>{$('sdmsg').innerHTML=m?`<div class="${bad?'e':'o'}">${esc(m)}</div>`:''};
+const sdWhen=t=>t?new Date(typeof t==='number'?t*1000:t).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+async function loadShopDeck(){let s;try{s=await api('/api/shopdeck')}catch(e){sdMsg(e.message,true);return}
+  const L=s.last||{},local=META&&META.local;
+  const last=L.at?(L.ok?`Last checked ${sdWhen(L.at)}: ${L.seen} order item${L.seen===1?'':'s'} on ShopDeck (last ${L.days} days), ${L.known} known here, ${L.changed} moved on.`:`<span style="color:var(--err)">Last check ${sdWhen(L.at)} failed: ${esc(L.error||'')}</span>`):'Not checked yet.';
+  $('sdbox').innerHTML=`<label>App ID <span class="hint">— ShopDeck partner portal → Apps → SnapSTL</span></label>
+    <div class="toolbar"><input id="sdapp" value="${esc(s.app_id)}" maxlength="64" placeholder="24 letters and digits" style="max-width:300px" ${local?'':'disabled'}><button id="sdappsave" ${local?'':'disabled'}>Save App ID</button></div>
+    <p class="hint">The app's redirection URL on ShopDeck must be <code>${esc(s.redirect_url)}</code></p>
+    ${s.connected?`<p><span class="pill ok">Connected</span> since ${esc(sdWhen(s.connected_at))}${s.expires_at?` · key valid until ${esc(sdWhen(s.expires_at))} (renewed by itself)`:''}${(s.scope||[]).length?` · <span class="hint">${esc(s.scope.join(', '))}</span>`:''}</p>
+      <p class="hint">${last}</p>
+      <div class="toolbar"><button id="sdnow">Check now</button><label class="hint" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="sdapply" ${s.apply_status?'checked':''}> Move orders to ShopDeck's status</label><span class="grow"></span><button id="sdoff">Disconnect</button></div>`
+    :`<p><span class="pill warn">Not connected</span></p>${s.app_id?`<p class="hint">Press Connect, allow SnapSTL on ShopDeck's page (sign in there if it asks); it comes back here by itself.</p><div class="toolbar"><a class="btn primary" id="sdconnect" href="/api/shopdeck/connect">Connect ShopDeck</a></div>`:'<p class="hint">Save the App ID first.</p>'}`}
+    ${s.last_error?`<div class="msgs"><div class="e">${esc(s.last_error)}</div></div>`:''}`;
+  const B=s.bridge||{files:[]};
+  $('sdbridge').innerHTML=`<p class="hint">Folder: <code>${esc(B.folder||'')}</code></p>`+(B.files.length?`<div class="tw"><table><thead><tr><th>File</th><th>When</th><th>Result</th></tr></thead><tbody>${B.files.map(f=>`<tr><td><code>${esc(f.file)}</code></td><td>${esc(sdWhen(f.at))}</td><td>${f.ok?`<b>${f.new}</b> new (${f.to_print} ready, ${f.check} to check) · ${f.known} already here${f.left?` · ${f.left} left for the report`:''}`:`<span style="color:var(--err)">${esc(f.error||'')}</span>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No bridge file since SnapSTL started.</p>');
+  $('sdchcard').hidden=!(s.changes||[]).length;
+  $('sdch').innerHTML=(s.changes||[]).map(c=>`<tr><td><code>${esc(c.order_id)}</code></td><td>${esc(c.from||'')}</td><td><b>${esc(c.to)}</b></td><td>${esc(sdWhen(c.at))}</td></tr>`).join('');
+  if($('sdappsave'))$('sdappsave').onclick=async()=>{try{await post('/api/shopdeck',{app_id:$('sdapp').value.trim()});sdMsg('App ID saved');loadShopDeck()}catch(e){sdMsg(e.message,true)}};
+  if($('sdapply'))$('sdapply').onchange=async()=>{try{await post('/api/shopdeck',{apply_status:$('sdapply').checked})}catch(e){sdMsg(e.message,true)}};
+  if($('sdnow'))$('sdnow').onclick=async()=>{const b=$('sdnow');b.disabled=true;b.textContent='Checking…';try{await post('/api/shopdeck/check-now',{});sdMsg('')}catch(e){sdMsg(e.message,true)}loadShopDeck()};
+  if($('sdoff'))$('sdoff').onclick=async()=>{if(!confirm('Disconnect ShopDeck? Statuses then come only from reports until you connect again.'))return;try{await post('/api/shopdeck/disconnect',{});loadShopDeck()}catch(e){sdMsg(e.message,true)}}}
+
+// ---------- Settings → Staff: the people who check prints ----------
+let STAFF=null;
 const stMsg=(m,bad)=>{$('stmsg').innerHTML=`<div class="${bad?'e':'o'}">${esc(m)}</div>`};
-async function stPost(b){if(STAFF&&STAFF.owner_pin_set&&!OWNERPIN){const p=prompt('Owner PIN:');if(!p)return false;OWNERPIN=p.trim()}
-  try{await post('/api/staff',{...b,owner_pin:OWNERPIN});return true}catch(e){if(/owner PIN/i.test(e.message))OWNERPIN='';stMsg(e.message,true);return false}}
+async function stPost(b){try{await post('/api/staff',b);return true}catch(e){stMsg(e.message,true);return false}}
 async function loadStaff(){try{STAFF=await api('/api/staff?all=1')}catch(e){stMsg(e.message,true);return}
-  $('stowner').innerHTML=STAFF.owner_pin_set?`<p class="hint">Set. Adding people and setting PINs asks for it. Forgot it? On the SnapSTL computer run <code>uv run snapstl-admin reset-owner-pin</code> in the SnapSTL folder, then set a new one here.</p>
-    <div class="toolbar"><input id="stoold" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Current owner PIN" style="max-width:170px"><input id="stonew" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="New owner PIN" style="max-width:170px"><button id="stoset">Change owner PIN</button></div>`
-    :`<p class="hint">Not set yet. Set it first, so only you can add people and set their PINs.</p><div class="toolbar"><input id="stonew" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="Owner PIN (4 digits)" style="max-width:190px"><button class="primary" id="stoset">Set owner PIN</button></div>`;
-  $('stoset').onclick=async()=>{const pin=$('stonew').value.trim();try{await post('/api/staff/owner-pin',{pin,old_pin:$('stoold')?$('stoold').value.trim():''});OWNERPIN=pin;stMsg('Owner PIN saved');loadStaff()}catch(e){stMsg(e.message,true)}};
   const L=STAFF.staff;
-  $('stinfo').textContent=STAFF.pins_on?'PINs in use: a check needs the person\'s PIN':'No PINs yet: Verify lets anyone pick a name until the first PIN is set';
-  $('strows').innerHTML=L.length?L.map(s=>`<tr><td>${esc(s.name)}${s.hidden?' <span class="pill">hidden</span>':''}</td><td>${s.pin_set?'<span class="pill ok">set</span>':'<span class="pill warn">no PIN</span>'}</td>
-    <td style="white-space:nowrap;text-align:right"><button class="small" data-stpin="${esc(s.name)}">${s.pin_set?'Change PIN':'Set PIN'}</button> <button class="small" data-sthide="${esc(s.name)}" data-h="${s.hidden?0:1}" title="${s.hidden?'Show again':'Hide: no longer checks prints (old checks keep the name)'}">${s.hidden?'Show':'Hide'}</button></td></tr>`).join('')
-    :'<tr><td colspan="3" class="empty">Nobody yet — add the people who check prints</td></tr>';
-  document.querySelectorAll('[data-stpin]').forEach(x=>x.onclick=async()=>{const n=x.dataset.stpin,p=prompt(`New 4-digit PIN for ${n}:`);if(!p)return;
-    if(await stPost({name:n,pin:p.trim()})){stMsg(`PIN saved for ${n}`);loadStaff()}});
+  $('strows').innerHTML=L.length?L.map(s=>`<tr><td>${esc(s.name)}${s.hidden?' <span class="pill">hidden</span>':''}</td>
+    <td style="white-space:nowrap;text-align:right"><button class="small" data-sthide="${esc(s.name)}" data-h="${s.hidden?0:1}" title="${s.hidden?'Show again':'Hide: no longer checks prints (old checks keep the name)'}">${s.hidden?'Show':'Hide'}</button></td></tr>`).join('')
+    :'<tr><td colspan="2" class="empty">Nobody yet — add the people who check prints</td></tr>';
   document.querySelectorAll('[data-sthide]').forEach(x=>x.onclick=async()=>{if(await stPost({name:x.dataset.sthide,hidden:x.dataset.h==='1'})){loadStaff()}})}
-$('stadd').onclick=async()=>{const n=$('stname').value.trim(),p=$('stpin').value.trim();if(!n){stMsg('Type the name first',true);return}
-  if(await stPost(p?{name:n,pin:p}:{name:n})){$('stname').value='';$('stpin').value='';stMsg(`${n} added`+(p?'':' — set a PIN too'));loadStaff()}};
+$('stadd').onclick=async()=>{const n=$('stname').value.trim();if(!n){stMsg('Type the name first',true);return}
+  if(await stPost({name:n})){$('stname').value='';stMsg(`${n} added`);loadStaff()}};
 // ---------- setup checklist ----------
 function jump(id){const el=$(id);const sec=el&&el.closest('[data-sec]');if(sec)setSec(sec.dataset.sec);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}}
 async function loadSetup(){if(!META.local){$('setupcard').hidden=true;$('sharedcard').hidden=true;return}
@@ -3190,10 +3386,10 @@ function showShared(sh){if(!sh)return;const off=sh.required&&!sh.online;document
 async function refresh(){try{const st=await api('/api/state');showShared(st.shared);if(tab==='settings'&&st.sync&&st.sync.enabled)showSync(st.sync);
   const q=st.queue||{};const pending=(q.queued||0)+(q.claimed||0);
   $('status').textContent=st.building?`Building batch #${st.building}…`:pending?`${pending} model(s) to download`:'';
-  const d=st.downloader;
+  const d=st.downloader;DLBUSY=d.busy_until?d:null;
   const offPage=d.online&&!d.on_page;
   const dlText=d.paused?'Downloads paused':!d.online?(pending?'Helper not connected — open the MakerWorld tab':'Helper not connected'):offPage?'Helper tab is not on the model page':d.status||'Helper ready';
-  $('dl').textContent=d.paused?'paused':!d.online?'not connected':offPage?'wrong page':/security check/i.test(d.status||'')?'security check':d.current?'downloading':'ready';$('hhelper').title=dlText+(d.status&&d.status!==dlText?' · '+d.status:'');
+  $('dl').textContent=d.paused?'paused':d.busy_until?'MakerWorld busy':!d.online?'not connected':offPage?'wrong page':/security check/i.test(d.status||'')?'security check':d.current?'downloading':'ready';$('hhelper').title=dlText+(d.status&&d.status!==dlText?' · '+d.status:'');
   $('hdot').className='d '+((!d.online||offPage)&&pending?'err':offPage?'warn':/security check/i.test(d.status||'')?'err':d.current?'info':d.paused?'warn':d.online?'ok':'');
   $('helperinfo').textContent=!d.online?'Helper not connected — open the MakerWorld model page in Chrome (with the helper installed).':offPage?'Helper connected, but its tab is not on the model page — click the helper icon → Open model page.':`Helper ready on the model page · ${d.status}`;
   $('dlpause').textContent=d.paused?'Resume downloads':'Pause downloads';$('dlpause').dataset.paused=d.paused?'1':'0';
@@ -3454,7 +3650,8 @@ $('dcsv').onclick=()=>use('download_csv');
   if(META.os==='windows')document.body.classList.add('win');
   $('pcname').textContent=META.computer.name+(META.shared_records?' · shared records':'');$('resetsharedl').hidden=!META.shared_records;$('dbshared').hidden=!META.shared_records;$('dblocal').hidden=!!META.shared_records;show(t);refresh();loadHealth();setInterval(refresh,2000);
   if(META.local){loadUpdates(1);setInterval(()=>loadUpdates(1),6*3600*1000)}
-  watchPrinters();setInterval(watchPrinters,30000);setInterval(()=>{if(tab==='makeit'&&!document.hidden&&!VBUSY)loadMakeIt()},60000)})();
+  watchPrinters();setInterval(watchPrinters,30000);setInterval(()=>{if(tab==='makeit'&&!document.hidden&&!VBUSY)loadMakeIt()},60000);
+  if(location.hash.startsWith('#settings:')){show('settings');setSec(location.hash.slice(10));history.replaceState(null,'',location.pathname)}})();
 </script>
 </body>
 </html>

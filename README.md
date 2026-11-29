@@ -373,8 +373,8 @@ print** (with the colours loaded) and beds to clear, and has **Refresh from Bamb
   Search by name, order ID or batch.
 - **Verify** (0.25.1): one card per name, once its letters **and** its base are printed — put them together,
   mark each part, then **Confirm – ready to pack** (or **Save – send problems for reprint**). A *Saving…* screen
-  covers the card until it's done; pressing again saves nothing twice. People type their **PIN** once (Done /
-  switch person; signed out after 30 minutes without a check) and every check is saved under them. **Whole
+  covers the card until it's done; pressing again saves nothing twice. People choose their name in **Checked by** and
+  every check is saved under it. **Whole
   plate failed…** is on each card and in Bases → Printed / Letters → Printed (a letters plate can be sent back
   before its bases are printed).
 - **Merge** (Letters): tick letter plates of one colour (fix plates too), not started, up to 3 names, then
@@ -412,9 +412,55 @@ print** (with the colours loaded) and beds to clear, and has **Refresh from Bamb
 - **Slicing → Letters** (0.27): per printer, a Letters process profile and speed. Letter plates slice and print with
   them; bases use the printer's own profiles. Once any printer has a Letters profile, letters go only to those
   printers (e.g. the P1S with colours in the AMS) — Print and Print next pick it by themselves.
-- **Settings → Staff**: the owner PIN (set it first; forgotten: `uv run snapstl-admin reset-owner-pin` on that
-  computer), the people who check prints and their 4-digit PINs (shared with every computer, stored only as a
-  scrambled code). Until anyone has a PIN, Verify lets people pick their name as before.
+- **Today's work** (0.39, first page; English only since 0.40): for the person at the printers. It lists,
+  top to bottom, which printer to clear and which plate to start, with one **Start** button. Base plates
+  are sized to end while someone is there (about 2 bases in the day, 3 at night — a bigger plate is split by itself);
+  letters printers get letters in the day and a base plate at night; X1 gets name stands first. From 20:00 small
+  base plates are merged into night plates by themselves; from 21:00 every free printer gets its night plate.
+  Below: prints to check, labels to make (opens Print → Completed), and when each printer is free next.
+- **MakerWorld busy** (0.43.1, helper 2.7.2): when MakerWorld says "the server is experiencing some issues", the
+  helper notices at once (it used to wait 3 minutes), waits a minute, reloads the page and carries on; the name
+  doesn't use up its 3 tries, and the queue waits a little longer each time MakerWorld stays busy (up to 10 minutes).
+  Print → Batches shows "MakerWorld busy — next name at …". The helper reloads itself after the update.
+- **Day plan** (0.43, Today's work): every printer's day at a glance — what it prints now, the next plates
+  (sized so day plates end by 21:30) and its night plate (an A1 may start its night plate from ~20:00). When the
+  plan needs more base plates than are ready, **Make next batch** is offered there; letter merges (day) and 3-base
+  night merges (from 20:00) too. Every button asks first. A split puts Express names and clubbed orders first; the
+  rest of a split plate is the next plate for the next free printer.
+- **Spare base** (0.42): when a base-only spare piece has exactly the same name as an order, Pending Orders and
+  the Print → Bases plate show **Use spare base**. In a batch, the base leaves its plate at once (the plate is made
+  again with the other bases, or leaves the list if it held only that base) and counts as checked good — only the
+  letters are printed; Verify checks the letters, then the order is Completed and its label can be printed. Not in a
+  batch yet: the spare is kept for it and the base leaves its plate as soon as the batch is built. **Undo** puts the
+  piece back in stock (a small fix plate prints the base again). Refused once the base is printing or printed.
+- **Printer care** (0.41): maintenance lives in Bambuddy (its Maintenance page keeps the hours and history);
+  SnapSTL sets up our tasks once (A1 / P1S, intervals for ~20 h a day of printing, Clean Build Plate off) and puts
+  them on **Today's work** when a printer is free anyway: first a **full service** per printer (~40 min, one a day:
+  A5, X8, A4, A3, A2, X7, then the rest), afterwards the tasks that are due (the long ones on one printer a day).
+  **Done** ticks them in Bambuddy. A print that failed gets a **Why did it fail?** card — one tap (edges lifted,
+  spaghetti, layer shift, nozzle blocked, filament, other), saved in Bambuddy too. A loud sound plays when a printer
+  becomes free or a print fails (**Sound: on/off**). Stats → **Printer care**: failures per printer per week,
+  service dates, reasons.
+- **Print → Completed / Label printed** (0.40): Completed lists only the names still waiting for their label. A printed
+  label moves the name to **Label printed** (with when and how: SnapSTL, on ShopDeck, or Printed outside).
+  **Printed outside** on a Completed name: the label was made somewhere else — it moves to Label printed; **Undo**
+  there for 7 days. A Printed outside mark that ShopDeck still shows unlabelled 6 hours later comes back to
+  Completed with a warning. **Reprint label** (0.43.1) prints the label SnapSTL saved once more (lost, stuck on the
+  wrong parcel, printer jam) — nothing changes on ShopDeck; a label made outside SnapSTL is reprinted on ShopDeck.
+- **Merging** (0.40): any plate not started can be merged — split parts and merged plates too — bases with bases,
+  letters with letters of the same colour (up to 3). Split back undoes one merge at a time.
+- **Settings → ShopDeck** (0.37): paste the App ID from ShopDeck's partner portal (Apps → SnapSTL), press **Connect
+  ShopDeck** and allow it on ShopDeck's page. Every 5 minutes orders that ShopDeck shows as printed, packed, shipped,
+  delivered, cancelled or returned move forward here (never backward). Names, colours, AWB EXPIRED and Acceptance
+  pending still come from the report. Only the connected computer holds the key; it renews itself.
+  **Stats → Labels and shipping per day** (0.38): labels made on ShopDeck (all, from when ShopDeck was connected)
+  next to labels made with SnapSTL's Print label; parcels picked up and pieces shipped, every product; **Names** (or
+  pick any date) lists that day's parcels with the name printed and the customer, and downloads as CSV.
+  **Names and colours before the report** (0.37.1): a scheduled Claude task drops new orders with their names and
+  colours from ShopDeck into SnapSTL's `bridge-inbox` folder; SnapSTL adds only orders it doesn't have yet (still to
+  make, name and colour complete) and never changes one that is already here — the next report always wins.
+- **Settings → Staff**: the people who check prints (shared with every computer); add or hide them. No PINs
+  (removed in 0.36.4).
 - **Completed**: printed plates. **Reprint** is there only for a print that failed: it asks first,
   then the plate goes back to Bases or Names.
 - **Removed**: plates you took off Bases or Names with **Remove** (for example printed by hand).

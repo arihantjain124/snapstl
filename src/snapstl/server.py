@@ -28,7 +28,6 @@ from . import (archive, auth, bambuddy_host, cache, computer, config, db, extras
 from . import clubbed, labels
 from .ingest import add_adhoc, ingest, reset_to_ready, set_name, set_printed
 from . import batches as B
-from . import staff as staff_pins
 from . import maintenance as M
 from .batches import DOWNLOADER, MANAGER, compartments_for
 from .scaling import pick_band
@@ -97,6 +96,12 @@ async def _lifespan(_app):
     archive.CLEANER.start()  # once a day: old batch folders / unused models → Recycle Bin
     from .reportwatch import WATCHER
     WATCHER.start()  # a new report in Downloads is imported by itself (Settings: report_import)
+    from . import shopdeck
+    shopdeck.POLLER.start()  # 0.37: live order status from the ShopDeck API, once connected in Settings
+    from . import today
+    today.NIGHT.start(lambda: makeit_board())  # 0.39: night plates got ready from 2 hours before the shift ends
+    from . import printercare
+    printercare.SETUP.start()  # 0.41: our maintenance tasks and intervals in Bambuddy, once
     bambuddy_host.start_watch()  # Bambuddy computer: Keep running (starts Bambuddy / Docker when they stop)
     yield
     from .logistics import stop as stop_logistics
@@ -175,7 +180,7 @@ async def access_control(request: Request, call_next):
 # Work that may go on without the shared records: connecting them, settings, the helper's running downloads
 WITHOUT_SHARED = ("/api/shared-records", "/api/sync", "/api/settings", "/api/helper/", "/api/update",
                   "/api/login", "/api/logout", "/api/portal", "/api/help-portal", "/api/maintenance/backup", "/api/farm/connect",
-                  "/api/bambuddy-host")
+                  "/api/bambuddy-host", "/api/shopdeck")
 
 
 async def _needs_shared(request: Request, call_next):
@@ -510,6 +515,7 @@ def _order_view(r: dict) -> dict:
         "returned": r.get("_returned") or [],
         "spares": r.get("_spares") or [],  # 0.28: spare pieces in stock that fit
         "made_before": r.get("_made_before"),  # 0.32.1: already made in this batch — Remake to make it again
+        "spare_base": r.get("_spare_base"),  # 0.42: {uid, used} — a spare base fits / is used (letters only)
         "reuse_words": spares.describe(r.get("reuse_of")),
         "club": r.get("_club"),  # 0.34: {size, to_make, check, held, started} of its clubbed order
         "payment": r.get("payment") or "",
@@ -615,6 +621,9 @@ def list_orders(request: Request, tab: str = "to_make", limit: int = 200, offset
                 r["_returned"] = returned_pieces(con, r)
                 r["_spares"] = spares.for_order(con, r)
             r["_made_before"] = made.get(r["order_id"])
+        sb = spares.base_offers(con, [r["order_id"] for r in rs])
+        for r in rs:
+            r["_spare_base"] = sb.get(r["order_id"])
         in_stock = spares.waiting_matches(con)
         g = clubbed.groups(con, [r["clubbed_id"] for r in rs])  # 0.34: made together
         for r in rs:
@@ -775,6 +784,36 @@ async def use_spare(order_id: str, req: Request):
     return {"ok": True}
 
 
+@app.post("/api/orders/{order_id}/use-spare-base")
+async def use_spare_base(order_id: str, req: Request):
+    """0.42: use a spare base (base only) for this order — only its letters are printed."""
+    b = await req.json()
+    try:
+        out = await run_in_threadpool(spares.use_base, order_id, str(b.get("uid") or ""), str(b.get("staff") or "")[:60])
+    except (spares.SpareError, extras.ExtraError) as e:
+        raise HTTPException(409, str(e)) from e
+    _kick_board()
+    return out
+
+
+@app.post("/api/orders/{order_id}/undo-spare-base")
+async def undo_spare_base(order_id: str, req: Request):
+    """0.42: the spare base back in stock; a base taken off its plate is printed again (fix plate)."""
+    b = await req.json()
+    try:
+        out = await run_in_threadpool(spares.undo_base, order_id, str(b.get("staff") or "")[:60])
+    except (spares.SpareError, extras.ExtraError) as e:
+        raise HTTPException(409, str(e)) from e
+    _kick_board()
+    return out
+
+
+def _kick_board() -> None:
+    global _BOARD
+    _BOARD = None
+    sync.LOOP.kick()
+
+
 @app.get("/api/spares")
 def spares_list():
     """Orders → Spare pieces (0.28)."""
@@ -860,7 +899,33 @@ async def new_batch(req: Request):
     if errs:
         raise HTTPException(400, "; ".join(errs))
     try:
-        return B.create_batch([str(x) for x in body.get("order_ids", [])][:2000], SETTINGS)
+        out = B.create_batch([str(x) for x in body.get("order_ids", [])][:2000], SETTINGS)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    return out | _start_by_itself(out["batch_id"])
+
+
+def _start_by_itself(batch_id: int) -> dict:
+    """0.36.1 (owner): a new batch downloads its models and builds its plates by itself (as Make next batch did
+    since 0.30) — no Queue download / Queue build to remember. Printing still needs a person."""
+    with db.tx() as con:
+        prod = B.batch_product(con, con.execute("SELECT * FROM batches WHERE id=?", (batch_id,)).fetchone()).key
+        con.execute("UPDATE batches SET auto_build=? WHERE id=?", (int(prod in products.BUILDABLE), batch_id))
+    try:
+        return {"download": B.start_download(batch_id), "download_error": ""}
+    except ValueError as e:  # the batch is made; the download waits for what's missing (e.g. the license password)
+        return {"download": None, "download_error": str(e)}
+
+
+@app.post("/api/batches/combine")
+def combine_batches():
+    """Print → Getting ready → Build together (0.36.1): small batches with their models ready become one per
+    product."""
+    errs = SETTINGS.validate()
+    if errs:
+        raise HTTPException(400, "; ".join(errs))
+    try:
+        return B.combine_ready(SETTINGS)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
 
@@ -889,12 +954,7 @@ async def next_batch(req: Request):
         out = B.create_batch(ids, SETTINGS)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
-    with db.tx() as con:  # builds by itself once downloaded — not name stands yet (their plates: next update)
-        con.execute("UPDATE batches SET auto_build=? WHERE id=?", (int(prod in products.BUILDABLE), out["batch_id"]))
-    try:
-        return out | {"download": B.start_download(out["batch_id"]), "download_error": ""}
-    except ValueError as e:  # the batch is made; the download waits for what's missing (e.g. the license password)
-        return out | {"download": None, "download_error": str(e)}
+    return out | _start_by_itself(out["batch_id"])
 
 
 @app.get("/api/report-import")
@@ -992,6 +1052,178 @@ async def helper_ping(req: Request):
     return {"paused": DOWNLOADER.paused}
 
 
+# ---------------- Today's work (0.39, today.py): what to do next at the printers ----------------
+@app.get("/api/today")
+def today_board():
+    from . import tabs, today
+
+    mk = makeit_board()
+    out = today.build(mk, mk.get("printers") or [])
+    with db.tx() as con:
+        out["to_pack"] = con.execute(f"SELECT COUNT(*) FROM orders WHERE {tabs.TAB_SQL}='pack_it'").fetchone()[0]
+        # 0.43: what the board may offer (each with a confirmation): Make next batch, merges
+        out["to_make"] = con.execute(f"SELECT COUNT(*) FROM orders WHERE {tabs.TAB_SQL}='to_make' AND "
+                                     f"{products.in_sql([products.ORGANIZER.key])}").fetchone()[0]
+        out["batches_coming"] = con.execute(
+            "SELECT COUNT(*) FROM batches WHERE status NOT IN ('done','done_with_problems','failed') "
+            "AND archived_at IS NULL AND COALESCE(computer_id, ?)=?", (computer.ID, computer.ID)).fetchone()[0]
+    out["connected"] = bool((mk.get("status") or {}).get("connected"))
+    out["merge"] = (mk.get("merge") or [])[:3] if out["phase"] in ("day", "prep") else []
+    out["merge_bases"] = ([s for s in mk.get("merge_bases") or [] if s.get("names") == 3][:3]
+                          if out["phase"] in ("prep", "round") else [])
+    out["batch_size"] = 50
+    out.update(_care(out, mk.get("printers") or []))
+    return out
+
+
+def _care(board: dict, prs: list[dict]) -> dict:
+    """0.41: maintenance cards for free printers (day only), prints that failed without a reason, full services
+    still to do. Never stops the board (Bambuddy down → nothing shown)."""
+    from . import printercare, today
+
+    out = {"care": [], "failures": [], "care_waiting": [], "care_set_up": printercare.is_set_up(),
+           "reasons": printercare.REASONS}
+    if not board.get("connected"):
+        return out
+    try:
+        names = {p["id"]: p["name"] for p in prs}
+        if board["phase"] != "night":
+            out["failures"] = [{**f, "printer": names.get(f["printer_id"], "")} for f in printercare.failures()]
+        if out["care_set_up"]:
+            active = farm.active_counts()
+            free = {p["id"] for p in prs if today._free(p, active)}
+            ov = printercare.overview()
+            if board["phase"] in ("day", "prep"):
+                out["care"] = printercare.cards(free, ov)
+            out["care_waiting"] = printercare.waiting_full(ov)
+    except Exception as e:  # noqa: BLE001 — the board itself must still show
+        out["care_error"] = str(e)
+    return out
+
+
+@app.post("/api/care/done")
+async def care_done(req: Request):
+    """Today's work → maintenance Done: {printer_id, item_ids?, full?, staff?} → performed in Bambuddy."""
+    from . import printercare
+
+    b = await req.json()
+    try:
+        return await run_in_threadpool(printercare.done, int(b.get("printer_id") or 0), b.get("item_ids") or [],
+                                       bool(b.get("full")), str(b.get("staff") or "")[:60])
+    except (printercare.CareError, farm.FarmError) as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.post("/api/care/failure")
+async def care_failure(req: Request):
+    """Today's work → why a print failed: {archive_id, reason ('' = skip), printer, printer_id, print_name, failed_at}."""
+    from . import printercare
+
+    b = await req.json()
+    try:
+        return await run_in_threadpool(
+            printercare.note_failure, int(b.get("archive_id") or 0), str(b.get("reason") or ""),
+            str(b.get("staff") or "")[:60], str(b.get("printer") or "")[:60], b.get("printer_id"),
+            str(b.get("print_name") or "")[:200], str(b.get("failed_at") or "")[:40])
+    except printercare.CareError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.post("/api/care/setup")
+async def care_setup():
+    """Stats → Printer care → Set up maintenance in Bambuddy (again)."""
+    from . import printercare
+
+    try:
+        return await run_in_threadpool(printercare.setup)
+    except farm.FarmError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.post("/api/today/start")
+async def today_start(req: Request):
+    """The board's button: {batch_id, file, printer_id, split?: [n, rest], bed_clear?}."""
+    from . import today
+
+    global _BOARD
+    b = await req.json()
+    _own_batch(int(b.get("batch_id") or 0))
+    try:
+        prs = await run_in_threadpool(farm.printers)
+        farm.describe_roles(prs, farm.load_config())
+        out = await run_in_threadpool(today.start, prs, int(b["batch_id"]), str(b.get("file", "")),
+                                      int(b.get("printer_id") or 0), b.get("split"), bool(b.get("bed_clear")))
+    except makeit.BedNotClear as e:
+        raise HTTPException(428, str(e)) from e
+    except (farm.FarmError, extras.ExtraError) as e:
+        raise HTTPException(400, str(e)) from e
+    _BOARD = None  # the next board shows it at once
+    return out
+
+
+# ---------------- ShopDeck API (0.37, shopdeck.py): connect, live order status ----------------
+@app.get("/api/shopdeck")
+def shopdeck_status():
+    from . import shopdeck
+
+    return shopdeck.status()
+
+
+@app.post("/api/shopdeck")
+async def shopdeck_config(req: Request):
+    """Settings → ShopDeck: {app_id?, apply_status?, poll_s?}."""
+    from . import shopdeck
+
+    b = await req.json()
+    try:
+        shopdeck.set_config(app_id=b.get("app_id"), apply_status=b.get("apply_status"), poll_s=b.get("poll_s"))
+    except shopdeck.ShopDeckError as e:
+        raise HTTPException(400, str(e)) from e
+    return shopdeck.status()
+
+
+@app.get("/api/shopdeck/connect")
+def shopdeck_connect():
+    """Connect ShopDeck: off to ShopDeck's consent screen (it comes back to /api/shopdeck/callback)."""
+    from . import shopdeck
+
+    try:
+        return RedirectResponse(shopdeck.connect_url(), status_code=303)
+    except shopdeck.ShopDeckError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.get("/api/shopdeck/callback")
+def shopdeck_callback(code: str = "", state: str = ""):
+    from . import shopdeck
+
+    try:
+        shopdeck.callback(code, state)
+    except shopdeck.ShopDeckError as e:
+        shopdeck._update(last_error=str(e)[:300])
+        return RedirectResponse("/#settings:shopdeck", status_code=303)
+    shopdeck.POLLER.kick()
+    return RedirectResponse("/#settings:shopdeck", status_code=303)
+
+
+@app.post("/api/shopdeck/disconnect")
+def shopdeck_disconnect():
+    from . import shopdeck
+
+    shopdeck.disconnect()
+    return shopdeck.status()
+
+
+@app.post("/api/shopdeck/check-now")
+async def shopdeck_check_now():
+    from . import shopdeck
+
+    if not shopdeck.connected():
+        raise HTTPException(400, "ShopDeck isn't connected")
+    await run_in_threadpool(shopdeck.POLLER.once)
+    return shopdeck.status()
+
+
 # ---------------- shipping labels (0.33, labels.py; the helper's ShopDeck page: helper/shopdeck.js) ----------------
 def _label_call(fn, *a):
     try:
@@ -1048,10 +1280,7 @@ def labels_state(ids: str = ""):
 async def labels_request(req: Request):
     """Print label ({order_ids, items_ready, staff/token}): one parcel per order (its clubbed order)."""
     b = await req.json()
-    try:
-        who = staff_pins.checker(str(b.get("token") or ""), str(b.get("staff") or ""))
-    except ValueError:
-        who = str(b.get("staff") or "")
+    who = str(b.get("staff") or "")
     jobs = _label_call(labels.request, [str(x) for x in b.get("order_ids") or []][:50], who,
                        bool(b.get("items_ready")), SETTINGS)
     with db.tx() as con:
@@ -1070,6 +1299,18 @@ def labels_continue(job_id: int):
     return _label_call(labels.signed_in, job_id)
 
 
+@app.post("/api/labels/{job_id}/from-pack")
+async def labels_from_pack(job_id: int, req: Request):
+    """0.36.2: a stopped label that was pressed on ShopDeck: download it again from Pack (no courier change)."""
+    try:
+        b = await req.json()
+    except ValueError:
+        b = {}
+    b = b if isinstance(b, dict) else {}
+    who = str(b.get("staff") or "")
+    return _label_call(labels.from_pack, job_id, who[:60])
+
+
 @app.get("/api/labels/{job_id}/trace")
 def labels_trace(job_id: int):
     """0.33.2: what the label job saw and did, step by step."""
@@ -1079,6 +1320,12 @@ def labels_trace(job_id: int):
 @app.post("/api/labels/{job_id}/reprint")
 async def labels_reprint(job_id: int):
     return await run_in_threadpool(_label_call, labels.reprint, job_id)
+
+
+@app.post("/api/labels/reprint-order")
+async def labels_reprint_order(req: Request):
+    """Print → Label printed → Reprint label (0.43.1): {order_id} — the label SnapSTL saved, printed again."""
+    return await run_in_threadpool(_label_call, labels.reprint_order, str((await req.json()).get("order_id") or ""))
 
 
 @app.get("/api/labels/printers")
@@ -1603,7 +1850,10 @@ def _makeit_board() -> dict:
         p["defaults"] = farm.print_defaults(p["id"], cfg)
         p["defaults_letters"] = farm.print_defaults(p["id"], cfg, "names")
     farm.describe_roles(prs, cfg)  # 0.36: role, AMS slot plan and where it isn't loaded as planned
+    from . import today
+
     return {"status": st, "printers": prs, **makeit.board(prs), "shift": farm.shift(cfg),
+            "per_piece": today.per_piece(prs),  # 0.39: rough hours per base / letters plate / stand
             "options": {k: list(v) for k, v in farm.OPTIONS.items()},
             "speeds": list(farm.SPEEDS_SET),
             "worker": {"log": farm.WORKER.log[-20:]}}
@@ -1781,10 +2031,7 @@ async def makeit_merge(req: Request):
     """Names → Merge: same-colour plates not started (≤ 3 names) onto one plate."""
     b = await req.json()
     try:
-        try:  # who merged (the activity log); merging doesn't need a PIN
-            who = staff_pins.checker(str(b.get("token") or ""), str(b.get("staff") or ""))
-        except ValueError:
-            who = ""
+        who = str(b.get("staff") or "")  # who merged (the activity log)
         return await run_in_threadpool(extras.merge, list(b.get("plates") or []), who)
     except extras.ExtraError as e:
         raise HTTPException(409, str(e)) from e
@@ -1861,9 +2108,13 @@ def printers_now_light():
 @app.get("/api/stats")
 def stats_get(days: int = 30):
     """Stats page: made per day against new orders, backlog, printers, checkers, waiting times."""
-    from . import stats
+    from . import printercare, stats
 
-    return stats.stats(days, SETTINGS.daily_target)
+    out = stats.stats(days, SETTINGS.daily_target)
+    with db.tx() as con:
+        out["care"] = printercare.printer_stats(con)  # 0.41: failures per week, service, reasons per printer
+    out["care"].update(set_up=printercare.is_set_up(), error=printercare.SETUP.error)
+    return out
 
 
 @app.get("/api/stats/print-times")
@@ -1877,6 +2128,21 @@ def stats_print_times():
         prs = []
     m = estimate.model(prs)
     return {"rows": estimate.table(prs), "all": {k: (m.get(k) or {}).get("all") for k in ("bases", "names", "stands")}}
+
+
+@app.get("/api/stats/shipped")
+def stats_shipped(day: str = "", csv: int = 0):
+    """Stats → Shipped: one day's courier pickups (every product), one row per parcel; csv=1 to download."""
+    import re
+
+    from . import stats
+
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        raise HTTPException(400, "day must be YYYY-MM-DD")
+    if csv:
+        return Response(stats.shipped_csv(day), media_type="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="shipped-{day}.csv"'})
+    return stats.shipped_log(day)
 
 
 @app.post("/api/stats/target")
@@ -1895,58 +2161,28 @@ async def stats_target(req: Request):
 
 @app.get("/api/staff")
 def staff_get(all: int = 0):
-    """Settings → Staff and Print → Verify: the people, who has a PIN, whether PINs are in use."""
+    """Settings → Staff and Print → Verify: the people who check prints."""
     with db.tx() as con:
-        rows = db.rows(con, "SELECT name, hidden, COALESCE(pin_hash,'')<>'' AS pin FROM staff ORDER BY name COLLATE NOCASE")
-        on = staff_pins.pins_on(con)
-    return {"staff": [{"name": r["name"], "hidden": bool(r["hidden"]), "pin_set": bool(r["pin"])} for r in rows
-                      if all or not r["hidden"]],
-            "pins_on": on, "owner_pin_set": staff_pins.owner_set()}
+        rows = db.rows(con, "SELECT name, hidden FROM staff ORDER BY name COLLATE NOCASE")
+    return {"staff": [{"name": r["name"], "hidden": bool(r["hidden"])} for r in rows if all or not r["hidden"]]}
 
 
 @app.post("/api/staff")
 async def staff_post(req: Request):
-    """Settings → Staff (owner PIN once set): add a person ({name}), hide / show one ({name, hidden}), set or
-    clear their PIN ({name, pin} / {name, clear_pin}). Every change: {owner_pin}."""
+    """Settings → Staff: add a person ({name}), hide / show one ({name, hidden})."""
     b = await req.json()
     try:
-        staff_pins.require_owner(str(b.get("owner_pin") or ""))
         with db.tx() as con:
             name = str(b.get("name") or "")
             if "hidden" in b:
                 verify.hide_staff(con, name, bool(b.get("hidden")))
-            elif b.get("clear_pin"):
-                staff_pins.clear_pin(con, name)
-            else:  # add (or show again), with a PIN if one is given; an existing person: just the new PIN
-                if "pin" not in b or not con.execute("SELECT 1 FROM staff WHERE name=?", (name,)).fetchone():
-                    name = verify.add_staff(con, name)
-                if "pin" in b:
-                    staff_pins.set_pin(con, name, str(b.get("pin") or ""))
+            else:
+                name = verify.add_staff(con, name)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     sync.LOOP.kick()
     return {"name": name}
 
-
-@app.post("/api/staff/owner-pin")
-async def staff_owner_pin(req: Request):
-    """Set the owner PIN ({pin}) or change it ({pin, old_pin}); it guards Settings → Staff on this computer."""
-    b = await req.json()
-    try:
-        staff_pins.set_owner(str(b.get("pin") or ""), str(b.get("old_pin") or ""))
-    except ValueError as e:
-        raise HTTPException(400, str(e)) from e
-    return {"ok": True}
-
-
-@app.post("/api/staff/start")
-async def staff_start(req: Request):
-    """Print → Verify: {pin} → {name, token}: checks are saved under this person until Done or 30 idle minutes."""
-    b = await req.json()
-    try:
-        return staff_pins.start(str(b.get("pin") or ""))
-    except ValueError as e:
-        raise HTTPException(403, str(e)) from e
 
 
 @app.post("/api/verify/plate-failed")
@@ -1962,18 +2198,10 @@ async def verify_plate_failed(req: Request):
     return out
 
 
-@app.post("/api/staff/end")
-async def staff_end(req: Request):
-    staff_pins.end(str((await req.json()).get("token") or ""))
-    return {"ok": True}
-
 
 def _checker(b: dict) -> str:
-    """Who a check or merge is saved under (the PIN's person once PINs are in use)."""
-    try:
-        return staff_pins.checker(str(b.get("token") or ""), str(b.get("staff") or ""))
-    except ValueError as e:
-        raise HTTPException(403, str(e)) from e
+    """Who a check is saved under: the name chosen in Verify → Checked by."""
+    return str(b.get("staff") or "")
 
 
 @app.post("/api/makeit/reprint")

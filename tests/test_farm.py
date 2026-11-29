@@ -857,6 +857,9 @@ def test_models_print_uses_the_selected_colour_and_waits_for_a_clear_bed(client,
     bb.status[2]["state"] = "RUNNING"
     portal = "/api/model-studio/print"
     body = {"key": key, "part": "base", "printer_id": 2, "tray": 1}
+    counts = lambda: tuple(con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("batches", "orders"))
+    with db.tx() as con:
+        before = counts()  # other test files may leave orders behind; a Models print adds none
 
     response = client.post(portal, json=body | {"tray": 2})
     assert response.status_code == 400
@@ -877,8 +880,7 @@ def test_models_print_uses_the_selected_colour_and_waits_for_a_clear_bed(client,
     assert client.post(portal, json=body | {"bed_clear": True}).json()["started"]
     assert bb.cleared == [2] and bb.queue[1]["manual_start"] is False
     with db.tx() as con:
-        assert con.execute("SELECT COUNT(*) FROM batches").fetchone()[0] == 0
-        assert con.execute("SELECT COUNT(*) FROM orders").fetchone()[0] == 0
+        assert counts() == before
 
 
 def test_letters_slice_with_their_own_profile_and_only_on_letter_printers(client, bb):

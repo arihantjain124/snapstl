@@ -33,6 +33,10 @@ from .settings import Settings, load_settings
 CLAIM_TIMEOUT_S = 6 * 60
 MAX_ATTEMPTS = 3
 LOCAL_JOB = "json_extract(model_json, '$._builtin') IS NOT NULL"
+# 0.43.1: MakerWorld's own "server is experiencing some issues / try again later" (helper 2.7.2 reports it as
+# "MakerWorld busy: …"): not the name's fault — the try isn't counted, the next name waits 1, 2, 4 … 10 minutes
+BUSY = "MakerWorld busy"
+BUSY_WAIT_S = (60, 120, 240, 480, 600)
 NO_PASSWORD = ("Add the license password for this model first (Settings → MakerWorld model → License password). "
                "SnapSTL only downloads with the password so models come without MakerWorld's watermark.")
 # Batch lifecycle:
@@ -480,6 +484,48 @@ def request_build(batch_id: int) -> None:
     MANAGER.wake()
 
 
+def combine_ready(settings: Settings) -> dict:
+    """Build together (0.36.1, owner): this computer's batches waiting with every model downloaded (none failed)
+    become one batch per product — their plates hold 3 names / 3 bases instead of many small plates. Each old
+    batch is cancelled (its orders go back to To make for a moment) and one new batch takes them all; its models
+    are already downloaded, so it builds by itself straight away. A clubbed order still goes whole (create_batch)."""
+    with db.tx() as con:
+        bs = db.rows(con, "SELECT * FROM batches WHERE status='models_ready' AND computer_id=? ORDER BY id", computer.ID)
+        groups: dict[str, list[tuple[int, list[str]]]] = {}
+        for b in bs:
+            p = batch_progress(b)
+            if p["failed"] or p["ready"] < p["models"]:
+                continue  # a model failed: that batch needs a person (Re-download) — left as it is
+            ids = [r[0] for r in con.execute("SELECT order_id FROM orders WHERE batch_id=? AND state='in_batch' "
+                                             "ORDER BY order_date, order_id", (b["id"],))]
+            if ids:
+                groups.setdefault(batch_product(con, b).key, []).append((b["id"], ids))
+    out = []
+    for prod, items in groups.items():
+        if len(items) < 2:
+            continue
+        ids = [i for _, x in items for i in x]
+        for bid, _ in items:
+            cancel_batch(bid)
+        res = create_batch(ids, settings)
+        err = ""
+        with db.tx() as con:
+            con.execute("UPDATE batches SET auto_build=? WHERE id=?", (int(prod in products.BUILDABLE), res["batch_id"]))
+            db.add_activity(con, "build", f"Build together: batches {', '.join('#' + str(b) for b, _ in items)} → "
+                                          f"batch #{res['batch_id']} ({res['orders']} orders)")
+        try:
+            start_download(res["batch_id"])
+        except ValueError as e:
+            err = str(e)
+        out.append({"product": prod, "from": [b for b, _ in items], "batch_id": res["batch_id"], "orders": res["orders"],
+                    "left_out": len(ids) - res["orders"], "clubbed_held": res.get("clubbed_held", ""),
+                    "download_error": err})
+    if not out:
+        raise ValueError("Nothing to build together: fewer than two batches of one product are waiting with all "
+                         "their models downloaded")
+    return {"combined": out}
+
+
 def cancel_batch(batch_id: int) -> None:
     """Cancel a batch that was never built, or stop a Re-download of a built one (it goes back to done)."""
     with db.tx() as con:
@@ -626,6 +672,7 @@ def store_result(job_id: int, plate_1: bytes, plate_2: bytes, check: dict | None
     DOWNLOADER.done_count += 1
     DOWNLOADER.current = None
     DOWNLOADER.next_after = time.time() + DOWNLOADER.pause_s
+    DOWNLOADER.busy_streak, DOWNLOADER.busy_until = 0, 0.0
     MANAGER.wake()
     return {"base": [round(v, 1) for v in dims(base)], "name": [round(v, 1) for v in dims(name)]}
 
@@ -667,11 +714,14 @@ def store_stand_result(job_id: int, obj_text: str) -> dict:
     DOWNLOADER.done_count += 1
     DOWNLOADER.current = None
     DOWNLOADER.next_after = time.time() + DOWNLOADER.pause_s
+    DOWNLOADER.busy_streak, DOWNLOADER.busy_until = 0, 0.0
     MANAGER.wake()
     return {"block": [round(v, 1) for v in dims(block)], "letters": [round(v, 1) for v in dims(letters)]}
 
 
 def store_failure(job_id: int, error: str) -> None:
+    if error.startswith(BUSY):
+        return store_busy(job_id, error)
     with db.tx() as con:
         d = con.execute(f"SELECT attempts FROM downloads WHERE id=? AND NOT ({LOCAL_JOB})", (job_id,)).fetchone()
         if d is None:
@@ -681,6 +731,24 @@ def store_failure(job_id: int, error: str) -> None:
         DOWNLOADER.next_after = time.time() + DOWNLOADER.pause_s * max(1, d["attempts"])
         con.execute("UPDATE downloads SET state=?, error=?, updated_at=? WHERE id=?",
                     (state, error[:500], db.now(), job_id))
+    MANAGER.wake()
+
+
+def store_busy(job_id: int, error: str) -> None:
+    """MakerWorld itself is busy: the name goes back in the queue without using up a try; the next name waits
+    longer each time in a row (BUSY_WAIT_S), and the download queue says so."""
+    with db.tx() as con:
+        if con.execute(f"SELECT 1 FROM downloads WHERE id=? AND NOT ({LOCAL_JOB})", (job_id,)).fetchone() is None:
+            raise KeyError(job_id)
+        con.execute("UPDATE downloads SET state='queued', attempts=CASE WHEN attempts>0 THEN attempts-1 ELSE 0 END, "
+                    "error=?, updated_at=? WHERE id=?", (error[:500], db.now(), job_id))
+        wait = BUSY_WAIT_S[min(DOWNLOADER.busy_streak, len(BUSY_WAIT_S) - 1)]
+        DOWNLOADER.busy_streak += 1
+        DOWNLOADER.busy_until = time.time() + wait
+        DOWNLOADER.next_after = max(DOWNLOADER.next_after, DOWNLOADER.busy_until)
+        if DOWNLOADER.busy_streak in (1, 5) or DOWNLOADER.busy_streak % 10 == 0:
+            db.add_activity(con, "download", f"MakerWorld busy ({DOWNLOADER.busy_streak}× in a row) — downloads "
+                                             f"wait {wait // 60} min and carry on by themselves")
     MANAGER.wake()
 
 
@@ -720,6 +788,8 @@ class Downloader:
         self.last_seen = 0.0
         self.claimed_at = 0.0
         self.on_page = False  # helper's tab is on the configured MakerWorld model page
+        self.busy_streak = 0     # 0.43.1: MakerWorld busy this many times in a row
+        self.busy_until = 0.0    # … and the next name waits until then
 
     def start(self) -> None:
         # resume: anything that was mid-download when SnapSTL stopped goes back in the queue
@@ -747,7 +817,9 @@ class Downloader:
         return {"status": self.status if self.online else "Helper not connected", "paused": self.paused,
                 "current": self.current, "done": self.done_count, "online": self.online,
                 "on_page": self.online and self.on_page,
-                "last_seen": self.last_seen}
+                "last_seen": self.last_seen,
+                "busy_until": self.busy_until if self.busy_until > time.time() else None,
+                "busy_streak": self.busy_streak}
 
 
 def _organizer_design() -> str:
@@ -957,6 +1029,13 @@ class Manager:
             with db.tx() as con:
                 db.finish_batch(con, batch_id, "done" if summary["ok"] else "done_with_problems", summary, done_ids)
             self._log(f"Batch #{batch_id} done: {len(res.plates)} plates")
+            try:  # 0.42: orders with a spare base kept for them: their base leaves its plate now
+                from . import spares
+                n = spares.apply_reserved(batch_id)
+                if n:
+                    self._log(f"Batch #{batch_id}: {n} spare base{'s' if n > 1 else ''} used — only the letters print")
+            except Exception as e:  # noqa: BLE001 — the batch itself is fine
+                self._log(f"Batch #{batch_id}: spare bases not applied: {e}")
             _kick_sync()
         except Exception as e:  # noqa: BLE001
             self._log(f"Batch #{batch_id} failed: {e}")
